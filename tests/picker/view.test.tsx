@@ -4,6 +4,9 @@
 // assert on rendered frames and flow outcomes.
 import assert from "node:assert/strict"
 import test from "node:test"
+import { RGBA } from "@opentui/core"
+import { PICKER_COMMAND } from "../../src/ids.ts"
+import { waitFor } from "../helpers/async.ts"
 import { settle, startPicker } from "../helpers/picker-harness.tsx"
 
 test("the dialog renders day sections in recency order and marks the current folder", async () => {
@@ -223,3 +226,176 @@ test("a discovery failure surfaces as an error toast, not an empty picker", asyn
     await picker.setup.dispose()
   }
 })
+
+// ---------------------------------------------------------------------------
+// Re-show, pointer, theme, and layout
+// ---------------------------------------------------------------------------
+
+test("re-showing the dialog keeps the query, the filter, and the favorites", async () => {
+  const picker = await startPicker()
+  try {
+    await picker.setup.mockInput.typeText("docs", 0)
+    await picker.setup.flush()
+    assert.match(picker.frame(), /\/code\/docs/)
+    picker.runBind("ctrl+f") // pin /code/docs
+    await settle(5)
+    await picker.setup.flush()
+    assert.match(picker.frame(), /★ Favorites \(1\)/)
+
+    picker.syncRender() // remount, like a host dialog replace/re-show
+    await settle(5)
+    await picker.setup.flush()
+    const frame = picker.frame()
+    assert.match(frame, /docs/, "the typed query is restored in the input")
+    assert.ok(!frame.includes("/code/app"), "the filter is still applied")
+    assert.match(frame, /★ Favorites \(1\)/, "the pinned favorite is still there")
+    assert.equal(picker.layers.length, 2, "the remount registered a fresh modal layer")
+
+    picker.runBind("enter")
+    assert.deepEqual(await picker.done, { status: "switched", directory: "/code/docs" })
+  } finally {
+    await picker.setup.dispose()
+  }
+})
+
+test("clicking a row switches to that folder", async () => {
+  const picker = await startPicker()
+  try {
+    const lines = picker.frame().split("\n")
+    const y = lines.findIndex(line => line.includes("/code/docs"))
+    assert.ok(y >= 0, "the docs row is visible")
+    const x = (lines[y]?.indexOf("/code/docs") ?? 0) + 2
+    await picker.setup.mockMouse.click(x, y)
+    await waitFor(() => picker.switched.length === 1)
+    assert.deepEqual(picker.switched, ["/code/docs"])
+    assert.deepEqual(await picker.done, { status: "switched", directory: "/code/docs" })
+  } finally {
+    await picker.setup.dispose()
+  }
+})
+
+const paletteCases = [
+  { mode: "dark", base: "#e6edf3", accent: "#58a6ff", check: "#3fb950" },
+  { mode: "light", base: "#1f2328", accent: "#0969da", check: "#1a7f37" },
+] as const
+
+for (const palette of paletteCases) {
+  test(`the ${palette.mode} theme mode uses the ${palette.mode} palette`, async () => {
+    const picker = await startPicker({ themeMode: palette.mode })
+    try {
+      const spans = picker.setup.captureSpans().lines.flatMap(line => line.spans)
+      const title = spans.find(span => span.text.includes("Recent folders"))
+      assert.ok(title, "the title span is rendered")
+      assert.ok(title.fg.equals(RGBA.fromHex(palette.base)), "the title uses the base color")
+      const header = spans.find(span => span.text.includes("Today"))
+      assert.ok(header, "a section header is rendered")
+      assert.ok(header.fg.equals(RGBA.fromHex(palette.accent)), "section headers use the accent")
+      const marker = spans.find(span => span.text.trim() === "●")
+      assert.ok(marker, "the current marker is rendered")
+      assert.ok(marker.fg.equals(RGBA.fromHex(palette.check)), "the current marker uses the check color")
+    } finally {
+      picker.driver.closeShow()
+      await picker.done
+      await picker.setup.dispose()
+    }
+  })
+}
+
+test("without a theme mode the dialog uses the dark palette", async () => {
+  const picker = await startPicker()
+  try {
+    const title = picker.setup.captureSpans().lines.flatMap(line => line.spans).find(span => span.text.includes("Recent folders"))
+    assert.ok(title)
+    assert.ok(title.fg.equals(RGBA.fromHex("#e6edf3")))
+  } finally {
+    picker.driver.closeShow()
+    await picker.done
+    await picker.setup.dispose()
+  }
+})
+
+test("a short terminal scrolls the highlight into view and back", async () => {
+  const picker = await startPicker({}, { width: 70, height: 20 })
+  try {
+    const before = picker.frame()
+    assert.ok(before.includes("/code/app"), "the first rows are visible")
+    assert.ok(!before.includes("/code/empty"), "the last row starts out of view")
+
+    picker.runBind("end")
+    const after = await picker.setup.waitForFrame(frame => frame.includes("/code/empty"))
+    assert.ok(!after.includes("/code/app"), "the list scrolled past the first row")
+
+    picker.runBind("home")
+    const back = await picker.setup.waitForFrame(frame => frame.includes("/code/app"))
+    assert.ok(!back.includes("/code/empty"), "the list scrolled back to the top")
+  } finally {
+    picker.driver.closeShow()
+    await picker.done
+    await picker.setup.dispose()
+  }
+})
+
+test("a server with only the synthetic global project shows the empty state", async () => {
+  const picker = await startPicker({
+    loadFolders: async () => ({ sessions: [], projects: [{ canonical: "/", name: "global" }] }),
+  })
+  try {
+    assert.equal(picker.first.kind, "show", "projects exist, so the picker still opens")
+    const frame = picker.frame()
+    assert.match(frame, /No folders available\./)
+    assert.match(frame, /Recent folders — 0 folders/)
+  } finally {
+    picker.driver.closeShow()
+    await picker.done
+    await picker.setup.dispose()
+  }
+})
+
+test("a query with no matches explains itself and recounts the title", async () => {
+  const picker = await startPicker()
+  try {
+    await picker.setup.mockInput.typeText("docs", 0)
+    await picker.setup.flush()
+    assert.match(picker.frame(), /Recent folders — 1 folder\b/, "the title counts the filtered rows")
+
+    await picker.setup.mockInput.typeText("zzz", 0)
+    await picker.setup.flush()
+    const frame = picker.frame()
+    assert.match(frame, /No folders match "docszzz"\./)
+    assert.match(frame, /Recent folders — 0 folders/)
+  } finally {
+    picker.driver.closeShow()
+    await picker.done
+    await picker.setup.dispose()
+  }
+})
+
+test("the footer shows the host's configured shortcuts", async () => {
+  const picker = await startPicker({
+    shortcut: id => (id === PICKER_COMMAND.switch ? ["ctrl+enter"] : undefined),
+  })
+  try {
+    const frame = picker.frame()
+    assert.match(frame, /switch\s+ctrl\+enter/, "a configured binding replaces the default label")
+    assert.match(frame, /favorite\s+ctrl\+f/, "unconfigured actions keep their default label")
+  } finally {
+    picker.driver.closeShow()
+    await picker.done
+    await picker.setup.dispose()
+  }
+})
+
+test("the footer wraps instead of dropping actions in a narrow terminal", async () => {
+  const picker = await startPicker({}, { width: 44, height: 30 })
+  try {
+    const frame = picker.frame()
+    assert.match(frame, /switch\s+enter/)
+    assert.match(frame, /favorite\s+ctrl\+f/)
+    assert.match(frame, /close\s+escape/)
+  } finally {
+    picker.driver.closeShow()
+    await picker.done
+    await picker.setup.dispose()
+  }
+})
+
