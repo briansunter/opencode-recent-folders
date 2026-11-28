@@ -5,7 +5,7 @@ import { Plugin } from "@opencode/plugin/tui"
 import type { Destination } from "@opencode/plugin/tui/context"
 import type { JSX } from "@opentui/solid"
 import { FolderLocation, discoverSessions, errorMessage, toggleFolderFavorite } from "./src/core/index.ts"
-import { runFolderPicker } from "./dialog.tsx"
+import { runFolderPicker } from "./src/picker/flow.ts"
 
 type FavoritesState = { folders: string[] }
 

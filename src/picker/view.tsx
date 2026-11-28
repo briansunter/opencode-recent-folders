@@ -1,0 +1,191 @@
+// Folder picker built on the documented custom-JSX dialog API
+// (`context.ui.dialog.show`, OpenCode 2.0 docs → Build plugins → CLI).
+//
+// Keyboard scope: the host pushes its exclusive "modal" keymap mode while any
+// dialog is shown, and the view registers its bindings in a `mode: "modal"`
+// layer created inside the dialog component. The layer is disposed when the
+// dialog JSX unmounts, so bindings never leak to the background. Escape
+// returns false ("not handled"), letting the host's own dialog layer close
+// the picker.
+import { CliRenderEvents, TextAttributes, type InputRenderable, type ScrollBoxRenderable } from "@opentui/core"
+import type { JSX } from "@opentui/solid"
+import { useRenderer, useTerminalDimensions } from "@opentui/solid"
+import type { KeymapLayer } from "@opencode/plugin/tui/context"
+import { createEffect, createMemo, For, Show, untrack } from "solid-js"
+import { singleLine, type FolderRow } from "../core/index.ts"
+import { FOOTER_ACTIONS, folderPickerCommands } from "./commands.ts"
+import type { FolderPickerController } from "./controller.ts"
+
+function folderPalette(themeMode: string | undefined) {
+  const light = themeMode === "light"
+  return {
+    base: light ? "#1f2328" : "#e6edf3",
+    muted: light ? "#59636e" : "#8b949e",
+    accent: light ? "#0969da" : "#58a6ff",
+    check: light ? "#1a7f37" : "#3fb950",
+  }
+}
+
+export function FolderPickerDialog(props: {
+  readonly controller: FolderPickerController
+  /** Scoped keymap registration: the plugin's context.keymap.layer. */
+  readonly layer: (factory: () => KeymapLayer) => void
+  readonly shortcut?: (id: string) => readonly string[] | undefined
+  readonly themeMode?: string
+}): JSX.Element {
+  const c = props.controller
+  const colors = folderPalette(props.themeMode)
+  const renderer = useRenderer()
+  const dimensions = useTerminalDimensions()
+
+  // Bindings live only while this dialog component is mounted: the plugin
+  // keymap layer API disposes the layer with the owning reactive scope.
+  props.layer(() => ({
+    mode: "modal",
+    commands: folderPickerCommands(c) as KeymapLayer["commands"],
+  }))
+
+  // Focus the search input after mount, once layout settles — the same
+  // pattern the host's own dialogs use. The value restores the persisted
+  // query when the dialog is re-shown (read untracked so typing never
+  // rewrites the buffer or moves the cursor).
+  let inputRef: InputRenderable | undefined
+  const attachInput = (node: InputRenderable) => {
+    inputRef = node
+    setTimeout(() => {
+      if (inputRef === node && !node.isDestroyed) node.focus()
+    }, 1)
+  }
+
+  let scroll: ScrollBoxRenderable | undefined
+  let scrollScheduled = false
+  function followHighlight() {
+    if (!scroll || scroll.isDestroyed) return
+    const position = c.entries().findIndex(entry => entry.kind === "row" && entry.id === c.highlightedId())
+    if (position < 0) return
+    const target = scroll.getChildren()[position]
+    if (!target) return
+    const y = target.y - scroll.y
+    if (y >= scroll.height) scroll.scrollBy(y - scroll.height + 1)
+    else if (y < 0) scroll.scrollBy(y)
+  }
+  function scheduleScroll() {
+    if (scrollScheduled) return
+    scrollScheduled = true
+    renderer.once(CliRenderEvents.FRAME, () => {
+      scrollScheduled = false
+      followHighlight()
+    })
+    renderer.requestRender()
+  }
+  createEffect(() => {
+    c.highlightedId()
+    c.entries()
+    scheduleScroll()
+  })
+
+  const listHeight = createMemo(() => {
+    const lines = c.entries().length * 2 + 1
+    return Math.max(3, Math.min(lines, Math.floor(dimensions().height / 2) - 4))
+  })
+
+  const keyFor = (action: { readonly id: string; readonly bind: string }) =>
+    props.shortcut?.(action.id)?.[0] ?? action.bind
+
+  const metaFor = (row: FolderRow) => {
+    const parts = []
+    if (row.sessionCount > 0) parts.push(`${row.sessionCount} session${row.sessionCount === 1 ? "" : "s"}`)
+    if (row.lastTitle) parts.push(`last: ${singleLine(row.lastTitle, 56)}`)
+    if (!parts.length) parts.push("no sessions yet")
+    if (row.projectName) parts.push(row.projectName)
+    return parts.join(" · ")
+  }
+
+  return (
+    <box flexDirection="column" gap={1} paddingBottom={1} paddingLeft={3} paddingRight={3}>
+      <text attributes={TextAttributes.BOLD} fg={colors.base}>
+        {c.titleLine()}
+      </text>
+      <input
+        ref={attachInput}
+        value={untrack(c.query)}
+        onInput={value => c.setQuery(value)}
+        placeholder="Search folders by path, title, or project…"
+        placeholderColor={colors.muted}
+      />
+      <box flexGrow={1} flexShrink={1} paddingLeft={1} paddingRight={1}>
+        <Show
+          when={c.rows().length > 0}
+          fallback={
+            <text fg={colors.muted}>
+              {c.query() ? `No folders match "${c.query()}".` : "No folders available."}
+            </text>
+          }
+        >
+          <scrollbox
+            ref={(node: ScrollBoxRenderable) => {
+              scroll = node
+            }}
+            maxHeight={listHeight()}
+            paddingLeft={1}
+            paddingRight={1}
+          >
+            <For each={c.entries()}>
+              {entry =>
+                entry.kind === "header" ? (
+                  <box paddingTop={1}>
+                    <text attributes={TextAttributes.BOLD} fg={colors.accent} wrapMode="none">
+                      {`${entry.label} (${entry.count})`}
+                    </text>
+                  </box>
+                ) : (
+                  <box
+                    flexDirection="column"
+                    onMouseUp={() => {
+                      c.activateAt(entry.directory)
+                    }}
+                  >
+                    <box flexDirection="row" gap={1}>
+                      <text flexShrink={0} fg={entry.id === c.highlightedId() ? colors.accent : undefined}>
+                        {entry.id === c.highlightedId() ? "›" : " "}
+                      </text>
+                      <text flexShrink={0} fg={entry.current ? colors.check : undefined}>
+                        {entry.current ? "●" : " "}
+                      </text>
+                      <text
+                        flexGrow={1}
+                        overflow="hidden"
+                        wrapMode="none"
+                        fg={entry.id === c.highlightedId() ? colors.accent : colors.base}
+                        attributes={entry.id === c.highlightedId() ? TextAttributes.BOLD : undefined}
+                      >
+                        {entry.display}
+                      </text>
+                      <text flexShrink={0} fg={colors.muted} wrapMode="none">
+                        {entry.updated}
+                      </text>
+                    </box>
+                    <box paddingLeft={2}>
+                      <text fg={colors.muted} overflow="hidden" wrapMode="none">
+                        {metaFor(entry)}
+                      </text>
+                    </box>
+                  </box>
+                )
+              }
+            </For>
+          </scrollbox>
+        </Show>
+      </box>
+      <box flexDirection="row" flexWrap="wrap" columnGap={2} rowGap={1} flexShrink={0}>
+        <For each={FOOTER_ACTIONS}>
+          {action => (
+            <text fg={colors.base} wrapMode="none" flexShrink={0}>
+              {action.title} <span style={{ fg: colors.muted }}>{keyFor(action)}</span>
+            </text>
+          )}
+        </For>
+      </box>
+    </box>
+  )
+}

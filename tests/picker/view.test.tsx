@@ -2,116 +2,9 @@
 // dialog JSX through @opentui/solid's test renderer, type into the real
 // search input, run the same keymap commands the host keymap would, and
 // assert on rendered frames and flow outcomes.
-import test from "node:test"
 import assert from "node:assert/strict"
-import { testRender } from "@opentui/solid"
-import { createSignal, Show } from "solid-js"
-import type { JSX } from "@opentui/solid"
-import { runFolderPicker } from "./dialog.tsx"
-import { toggleFolderFavorite } from "./src/core/index.ts"
-import { fakeDialog } from "./dialog-driver.js"
-
-type TestRendererSetup = Awaited<ReturnType<typeof testRender>>
-
-// Friday, Oct 16 2026, 14:30 local time.
-const NOW = new Date(2026, 9, 16, 14, 30).getTime()
-const HOUR = 3_600_000
-const DAY = 24 * HOUR
-
-const sessions = [
-  { id: "ses_a", title: "Fix login bug", location: { directory: "/code/app" }, time: { updated: NOW - 60_000 } },
-  { id: "ses_b", title: "Write docs", location: { directory: "/code/docs" }, time: { updated: NOW - 26 * HOUR } },
-  { id: "ses_c", title: "Old refactor", location: { directory: "/code/old" }, time: { updated: NOW - 3 * DAY } },
-]
-
-const projects = [{ canonical: "/code/empty", name: "empty project", time: { active: NOW - 5 * DAY } }]
-
-const settle = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
-
-type Harness = {
-  driver: ReturnType<typeof fakeDialog>
-  first: { kind: string }
-  layers: Array<{ mode?: string; commands: Array<{ id: string; bind: string; run: () => unknown }> }>
-  switched: string[]
-  toggled: string[]
-  toasts: Array<{ message: string; variant?: string }>
-  done: Promise<{ status: string; directory?: string; message?: string }>
-  setup: TestRendererSetup
-  runBind: (bind: string) => unknown
-  syncRender: () => void
-  frame: () => string
-}
-
-async function startPicker(overrides: Record<string, unknown> = {}, size = { width: 100, height: 44 }): Promise<Harness> {
-  const driver = fakeDialog()
-  const layers: Harness["layers"] = []
-  const switched: string[] = []
-  const toggled: string[] = []
-  const toasts: Harness["toasts"] = []
-  // A signal, like the real storage store: the controller's memo must re-run
-  // when a toggle changes the favorites.
-  const [favoriteFolders, setFavoriteFolders] = createSignal<string[]>([])
-  const deps = {
-    dialog: driver.dialog,
-    layer: (factory: () => { mode?: string; commands: unknown[] }) => {
-      layers.push(factory() as never)
-    },
-    shortcut: () => undefined,
-    loadFolders: async () => ({ sessions: sessions.slice(), projects: projects.slice() }),
-    favorites: () => favoriteFolders(),
-    toggleFavorite: async (directory: string) => {
-      toggled.push(directory)
-      setFavoriteFolders(current => toggleFolderFavorite(current, directory))
-    },
-    switchFolder: async (directory: string) => {
-      switched.push(directory)
-    },
-    current: () => "/code/app",
-    formatPath: (value: string) => value,
-    now: () => NOW,
-    toast: (options: { message: string; variant?: string }) => toasts.push(options),
-    ...overrides,
-  }
-  const done = runFolderPicker(deps as never)
-
-  // Remount bridge: the flow hands its render function to dialog.show; the
-  // test renderer displays whatever the latest show carries. A keyed Show
-  // re-runs (and disposes the previous child) whenever the version changes —
-  // the same replace-and-remount the host DialogProvider performs.
-  let currentRender: (() => JSX.Element) | undefined
-  const [version, bumpVersion] = createSignal(0)
-  const syncRender = () => {
-    currentRender = driver.currentShow()?.render as (() => JSX.Element) | undefined
-    bumpVersion(value => value + 1)
-  }
-  const setup = await testRender(
-    () => (
-      <Show when={version()} keyed fallback={<box />}>
-        {/* The parameter matters: Solid only re-invokes children callbacks
-            that accept the keyed value, so only these remount on every
-            truthy->truthy change (a zero-arg closure would run once). */}
-        {(_version: number) => currentRender?.() ?? <box />}
-      </Show>
-    ),
-    size,
-  )
-  // Some flows never push a dialog (load failure); don't wait forever on those.
-  const first = (await Promise.race([driver.next(), settle(25).then(() => ({ kind: "none" }))])) as { kind: string }
-  if (first.kind === "show") {
-    syncRender()
-    await settle(5) // the input focuses on a timeout, like the host dialogs
-    await setup.flush()
-  }
-
-  const runBind = (bind: string) => {
-    for (let index = layers.length - 1; index >= 0; index--) {
-      const command = layers[index].commands.find(entry => entry.bind === bind)
-      if (command) return command.run()
-    }
-    throw new Error(`no command bound to ${bind}`)
-  }
-  return { driver, first, layers, switched, toggled, toasts, done, setup, runBind, syncRender, frame: () => setup.captureCharFrame() }
-}
+import test from "node:test"
+import { settle, startPicker } from "../helpers/picker-harness.tsx"
 
 test("the dialog renders day sections in recency order and marks the current folder", async () => {
   const picker = await startPicker()
@@ -268,13 +161,14 @@ test("escape returns false so the host closes the picker", async () => {
 test("the dialog registers its bindings in the host modal mode and never in the palette", async () => {
   const picker = await startPicker()
   try {
-    const layer = picker.layers.at(-1)!
+    const layer = picker.layers.at(-1)
+    assert.ok(layer, "the dialog registered a keymap layer")
     assert.equal(layer.mode, "modal", "dialog keys live in the host's modal scope only")
-    const binds = layer.commands.map(command => command.bind)
+    const binds = (layer.commands ?? []).map(command => command.bind)
     for (const bind of ["up", "down", "pageup", "pagedown", "home", "end", "enter", "ctrl+f", "escape"]) {
       assert.ok(binds.includes(bind), `${bind} is bound`)
     }
-    assert.ok(layer.commands.every(command => !("palette" in command) || (command as { palette?: boolean }).palette !== true))
+    assert.ok((layer.commands ?? []).every(command => command.palette !== true))
     picker.driver.closeShow()
     await picker.done
   } finally {
