@@ -2,16 +2,18 @@
 // through @opentui/solid's test renderer, and exposes the same keymap commands
 // the host keymap would run. Individual test files assert on rendered frames,
 // flow outcomes, and host calls.
-import { testRender } from "@opentui/solid"
-import type { JSX } from "@opentui/solid"
 import type { KeymapLayer } from "@opencode/plugin/tui/context"
-import { createSignal, Show } from "solid-js"
+import { createSignal } from "solid-js"
 import { toggleFolderFavorite } from "../../src/core/index.ts"
 import { runFolderPicker, type FolderPickerDeps, type FolderPickerOutcome } from "../../src/picker/flow.ts"
+import { settle } from "./async.ts"
 import { fakeDialog, type FakeDialog } from "./fake-dialog.ts"
 import { DAY, HOUR, NOW, session } from "./fixtures.ts"
+import { mountLatestDialog, type TestRendererSetup } from "./mount-dialog.tsx"
 
-export type TestRendererSetup = Awaited<ReturnType<typeof testRender>>
+export type { TestRendererSetup } from "./mount-dialog.tsx"
+export { settle } from "./async.ts"
+
 export type ToastRecord = { message: string; variant?: string }
 
 /** Sessions/projects behind the UI fixture: four folders over three days. */
@@ -35,8 +37,6 @@ export type FolderPickerHarness = {
   syncRender: () => void
   frame: () => string
 }
-
-export const settle = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))
 
 export async function startPicker(
   overrides: Partial<FolderPickerDeps> = {},
@@ -73,36 +73,13 @@ export async function startPicker(
   }
   const done = runFolderPicker(deps)
 
-  // Remount bridge: the flow hands its render function to dialog.show; the
-  // test renderer displays whatever the latest show carries. A keyed Show
-  // re-runs (and disposes the previous child) whenever the version changes —
-  // the same replace-and-remount the host DialogProvider performs.
-  let currentRender: (() => JSX.Element) | undefined
-  const [version, bumpVersion] = createSignal(0)
-  const syncRender = () => {
-    currentRender = driver.currentShow()?.render as (() => JSX.Element) | undefined
-    bumpVersion(value => value + 1)
-  }
-  const setup = await testRender(
-    () => (
-      <Show when={version()} keyed fallback={<box />}>
-        {/* The parameter matters: Solid only re-invokes children callbacks
-            that accept the keyed value, so only these remount on every
-            truthy->truthy change (a zero-arg closure would run once). */}
-        {(_version: number) => currentRender?.() ?? <box />}
-      </Show>
-    ),
-    size,
-  )
   // Some flows never push a dialog (load failure); don't wait forever on those.
   const first = (await Promise.race([driver.next(), settle(25).then(() => ({ kind: "none" }))])) as {
     kind: string
   }
-  if (first.kind === "show") {
-    syncRender()
-    await settle(5) // the input focuses on a timeout, like the host dialogs
-    await setup.flush()
-  }
+  // The mount falls back to an empty box when no dialog was shown, so every
+  // test can dispose a renderer.
+  const mounted = await mountLatestDialog(driver, size)
 
   const runBind = (bind: string) => {
     for (let index = layers.length - 1; index >= 0; index--) {
@@ -119,9 +96,9 @@ export async function startPicker(
     toggled,
     toasts,
     done,
-    setup,
+    setup: mounted.setup,
     runBind,
-    syncRender,
-    frame: () => setup.captureCharFrame(),
+    syncRender: mounted.syncRender,
+    frame: mounted.frame,
   }
 }
