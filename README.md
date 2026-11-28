@@ -1,5 +1,7 @@
 # OpenCode Recent Folders
 
+[![CI](https://github.com/briansunter/opencode-recent-folders/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/briansunter/opencode-recent-folders/actions/workflows/ci.yml)
+
 **Jump back into any folder you worked in recently — and start a new session there.**
 
 `/folders` (default `<leader>f`) opens a picker of recently opened folders:
@@ -100,9 +102,12 @@ while the dialog is open and never leak to the background or other dialogs.
 ```sh
 git clone https://github.com/briansunter/opencode-recent-folders.git
 cd opencode-recent-folders
-bun install        # dev-only dependencies (plugin types, OpenTUI peers for tests)
-bun test           # logic tests + real-UI dialog tests (bunfig.toml preloads the Solid JSX transform)
-bun run typecheck  # tsc --noEmit against @opencode/plugin 2.0.30 types
+bun install       # dev-only dependencies (plugin types, OpenTUI peers, Biome)
+bun run check     # typecheck + lint/format check + tests — the same gate CI runs
+bun test          # all tests (bunfig.toml preloads the Solid JSX transform)
+bun run typecheck # tsc --noEmit against the @opencode/plugin 2.0.30 types
+bun run lint      # Biome lint + format check
+bun run lint:fix  # apply the Biome fixes
 ```
 
 To load the checkout instead, symlink it into OpenCode's plugin directory and reload:
@@ -117,16 +122,26 @@ Use either the GitHub installation or the local symlink, not both.
 
 ### How it works
 
-1. `core.js` is pure logic: folder index building (sessions + projects per directory), day
-   bucketing and relative times, favorites normalization, row/section building, filtering,
-   and cursor-paginated session discovery.
-2. `dialog.tsx` holds the picker controller (Solid state outside the dialog component), the
-   dialog view, its modal keymap commands, and the single-pass flow: load → show → wait for a
-   switch request or a close → clear → switch → toast.
-3. `tui.tsx` wires it to the host: favorites in `context.storage.store` (durable, live-synced),
-   discovery through `client.session.list` plus `data.project.sync()`, and the switch through
-   `ui.router.navigate({ type: "home", location })`.
-4. `index.ts` is a no-op server plugin; everything happens in the TUI.
+```text
+src/
+├── core/     pure logic, no host APIs: error text, relative times, favorites,
+│             folder index (sessions + projects), row building and filtering,
+│             cursor-paginated session discovery, the FolderLocation contract
+├── picker/   the dialog: controller.ts (reactive state, no rendering),
+│             commands.ts (modal keymap), view.tsx (Solid JSX), flow.ts
+│             (load → show → wait for switch or close → clear → switch → toast)
+├── host/     everything that touches OpenCode's TUI APIs: the host port type,
+│             deferred dialog, durable favorites, 15s-bounded discovery with a
+│             project-cache fallback, navigation, one-flow-at-a-time gate, options
+├── ids.ts    stable plugin and command IDs (pinned by tests/ids.test.ts)
+├── index.ts  no-op server entry, so plugin discovery finds the package
+└── tui.tsx   TUI entry; passes the real context to setupRecentFolders
+```
+
+The host port (`RecentFoldersHost` in `src/host/setup.ts`) is a narrow slice of
+`@opencode/plugin/tui`'s context. `src/tui.tsx` hands it the real `Context`, so the
+compiler checks the two stay in sync, while the tests build the same shape from a fake
+and exercise the wiring without a running OpenCode.
 
 One implementation detail worth knowing: the `location` passed to `navigate` is a
 `FolderLocation` **class instance**, not a plain object. The TUI router applies navigations
@@ -136,13 +151,15 @@ would never re-run and the new directory would never sync. A class instance cann
 so reconcile replaces the reference every time and the location provider performs the same
 set + server sync the built-in open menu triggers with its direct `location.set` call.
 
-Tests: `core.test.js` covers index merging, day labels, favorites, row building and ordering,
-filter pruning with header recounts, the `FolderLocation` contract, and discovery pagination.
-`dialog-ui.test.tsx` mounts the real dialog through OpenTUI's test renderer and types into the
-real search input: section rendering, filtering by path and project name, header-skipping
-navigation with wrapping, `enter`-to-switch with dialog clear + toast, favorite pin/unpin
-re-sorting, escape fall-through, the empty-server alert, favorites-only state, load failures,
-and the modal keymap scope the bindings live in.
+### Tests
+
+`tests/core` covers every pure module with `node:test`. `tests/picker` drives the controller,
+the keymap commands, and the flow directly, and mounts the real dialog through OpenTUI's test
+renderer: typing in the real search input, clicking a row with the mouse, theme colors,
+scrolling in a short terminal, and re-shows that keep the query and favorites. `tests/host`
+runs the real wiring against a typed fake host — command → gate → discovery → dialog →
+`ctrl+f` persistence → Enter → `router.navigate` → toast — plus the busy guard, error
+reporting, and the actual entrypoints the package exports.
 
 ## License
 
