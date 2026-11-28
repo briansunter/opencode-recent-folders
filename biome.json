@@ -43,5 +43,10 @@
         "enabled": false
       }
     }
-  ]
+  ],
+  "json": {
+    "formatter": {
+      "expand": "auto"
+    }
+  }
 }

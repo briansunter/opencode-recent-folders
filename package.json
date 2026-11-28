@@ -7,14 +7,9 @@
     "type": "git",
     "url": "https://github.com/briansunter/opencode-recent-folders.git"
   },
-  "keywords": [
-    "opencode",
-    "opencode-plugin",
-    "folders",
-    "projects",
-    "tui"
-  ],
+  "keywords": ["opencode", "opencode-plugin", "folders", "projects", "tui"],
   "type": "module",
+  "files": ["src"],
   "exports": {
     ".": "./src/index.ts",
     "./tui": "./src/tui.tsx",
