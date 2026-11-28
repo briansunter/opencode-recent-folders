@@ -13,8 +13,8 @@ test("the package exports point at the entrypoints OpenCode loads", () => {
   const pkg = JSON.parse(readFileSync(new URL("package.json", packageRoot), "utf8")) as {
     exports: Record<string, string>
   }
-  assert.equal(pkg.exports["."], "./src/index.ts")
-  assert.equal(pkg.exports["./tui"], "./src/tui.tsx")
+  assert.equal(pkg.exports["."], "./index.ts")
+  assert.equal(pkg.exports["./tui"], "./tui.tsx")
   for (const target of [pkg.exports["."], pkg.exports["./tui"]]) {
     assert.ok(target)
     assert.ok(existsSync(fileURLToPath(new URL(target, packageRoot))), `${target} exists`)
@@ -22,13 +22,13 @@ test("the package exports point at the entrypoints OpenCode loads", () => {
 })
 
 test("the server entry keeps its id and has no server behavior", async () => {
-  const plugin = (await import("../../src/index.ts")).default
+  const plugin = (await import("../../index.ts")).default
   assert.equal(plugin.id, SERVER_PLUGIN_ID)
   await plugin.setup({} as never)
 })
 
 test("the tui entry keeps its id and registers the open command", async () => {
-  const plugin = (await import("../../src/tui.tsx")).default
+  const plugin = (await import("../../tui.tsx")).default
   assert.equal(plugin.id, TUI_PLUGIN_ID)
   const fake = fakeHost()
   plugin.setup(fake.host as never)

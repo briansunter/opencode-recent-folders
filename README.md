@@ -149,10 +149,15 @@ src/
 ├── host/     everything that touches OpenCode's TUI APIs: the host port type,
 │             deferred dialog, durable favorites, 15s-bounded discovery with a
 │             project-cache fallback, navigation, one-flow-at-a-time gate, options
-├── ids.ts    stable plugin and command IDs (pinned by tests/ids.test.ts)
-├── index.ts  no-op server entry, so plugin discovery finds the package
-└── tui.tsx   TUI entry; passes the real context to setupRecentFolders
+└── ids.ts    stable plugin and command IDs (pinned by tests/ids.test.ts)
+index.ts      no-op server entry; the package's "." export
+tui.tsx       TUI entry; the package's "./tui" export, passes the real context
+              to setupRecentFolders
 ```
+
+The two entries stay at the package root because OpenCode caches each part's path when the
+plugin first loads: moving them would break hot reloads in already running instances until
+they restart. Everything they wire together lives under `src/`.
 
 The host port (`RecentFoldersHost` in `src/host/setup.ts`) is a narrow slice of
 `@opencode/plugin/tui`'s context. `src/tui.tsx` hands it the real `Context`, so the

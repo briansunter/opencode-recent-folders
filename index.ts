@@ -2,8 +2,12 @@
 // favorites storage, and the picker all live in the TUI part. The file exists
 // so plugin discovery finds the package's main entrypoint and so the package
 // loads its TUI part automatically.
+//
+// It stays at the package root because OpenCode caches each part's path when
+// the plugin first loads: moving the entry would break hot reloads in already
+// running instances until they restart. Everything else lives under src/.
 import { Plugin } from "@opencode/plugin"
-import { SERVER_PLUGIN_ID } from "./ids.ts"
+import { SERVER_PLUGIN_ID } from "./src/ids.ts"
 
 export default Plugin.define({
   id: SERVER_PLUGIN_ID,
