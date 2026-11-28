@@ -17,5 +17,5 @@
     "jsx": "preserve",
     "jsxImportSource": "@opentui/solid"
   },
-  "include": ["index.ts", "tui.tsx", "dialog.tsx", "dialog-ui.test.tsx", "core.js", "dialog-driver.js"]
+  "include": ["index.ts", "tui.tsx", "dialog.tsx", "dialog-ui.test.tsx", "dialog-driver.js", "src", "tests"]
 }

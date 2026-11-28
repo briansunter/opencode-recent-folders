@@ -8,7 +8,7 @@ import { testRender } from "@opentui/solid"
 import { createSignal, Show } from "solid-js"
 import type { JSX } from "@opentui/solid"
 import { runFolderPicker } from "./dialog.tsx"
-import { toggleFolderFavorite } from "./core.js"
+import { toggleFolderFavorite } from "./src/core/index.ts"
 import { fakeDialog } from "./dialog-driver.js"
 
 type TestRendererSetup = Awaited<ReturnType<typeof testRender>>

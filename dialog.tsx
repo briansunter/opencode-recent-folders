@@ -23,7 +23,11 @@ import {
   filterFolderEntries,
   normalizeFavorites,
   singleLine,
-} from "./core.js"
+  type FolderEntry,
+  type FolderRow,
+} from "./src/core/index.ts"
+
+export type { FolderEntry, FolderRow } from "./src/core/index.ts"
 
 // ---------------------------------------------------------------------------
 // Controller: reactive picker state without any rendering. Created once per
@@ -31,29 +35,6 @@ import {
 // ---------------------------------------------------------------------------
 
 export type FolderPickerRequest = { readonly type: "switch"; readonly directory: string }
-
-export type FolderRow = {
-  readonly kind: "row"
-  readonly id: string
-  readonly directory: string
-  readonly display: string
-  readonly lastActive: number
-  readonly updated: string
-  readonly sessionCount: number
-  readonly lastTitle: string
-  readonly projectName: string
-  readonly favorite: boolean
-  readonly current: boolean
-}
-
-export type FolderHeader = {
-  readonly kind: "header"
-  readonly id: string
-  readonly label: string
-  readonly count: number
-}
-
-export type FolderEntry = FolderHeader | FolderRow
 
 export type FolderPickerControllerOptions = {
   readonly sessions: readonly Record<string, unknown>[]
