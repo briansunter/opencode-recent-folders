@@ -160,9 +160,9 @@ plugin first loads: moving them would break hot reloads in already running insta
 they restart. Everything they wire together lives under `src/`.
 
 The host port (`RecentFoldersHost` in `src/host/setup.ts`) is a narrow slice of
-`@opencode/plugin/tui`'s context. `src/tui.tsx` hands it the real `Context`, so the
-compiler checks the two stay in sync, while the tests build the same shape from a fake
-and exercise the wiring without a running OpenCode.
+`@opencode/plugin/tui`'s context. `tui.tsx` hands it the real `Context`, so the compiler
+checks the two stay in sync, while the tests build the same shape from a fake and exercise
+the wiring without a running OpenCode.
 
 One implementation detail worth knowing: the `location` passed to `navigate` is a
 `FolderLocation` **class instance**, not a plain object. The TUI router applies navigations
