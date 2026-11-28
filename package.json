@@ -16,14 +16,14 @@
     "./package.json": "./package.json"
   },
   "scripts": {
-    "build": "bun scripts/build.ts",
-    "build:check": "bun run build && git diff --exit-code -- dist",
+    "bundle": "bun scripts/build.ts",
+    "bundle:check": "bun run bundle && git diff --exit-code -- dist",
     "test": "bun test",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "format": "biome format --write .",
-    "check": "bun run typecheck && bun run lint && bun run build:check && bun test"
+    "check": "bun run typecheck && bun run lint && bun run bundle:check && bun test"
   },
   "peerDependencies": {
     "@opentui/core": ">=0.5.8",

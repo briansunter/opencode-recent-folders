@@ -6,6 +6,12 @@
 // transform the host uses (via @opentui/solid's Bun plugin), and both entries
 // are bundled with the host-provided packages left external. The result is
 // plain JS that loads without any transform.
+//
+// Do not name a package.json script "build", "prepare", "install",
+// "postinstall", or "prepack": pacote runs `npm install` inside the clone for
+// any of those when the package is installed as a git dependency, and
+// OpenCode 2.3.x's bundled npm fails that child process. dist/ is committed
+// instead, so an install needs no build step.
 import { rm } from "node:fs/promises"
 import { createSolidTransformPlugin } from "@opentui/solid/bun-plugin"
 
