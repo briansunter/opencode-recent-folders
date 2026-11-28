@@ -9,7 +9,7 @@
   },
   "keywords": ["opencode", "opencode-plugin", "folders", "projects", "tui"],
   "type": "module",
-  "files": ["src"],
+  "files": ["src", "tsconfig.json"],
   "exports": {
     ".": "./src/index.ts",
     "./tui": "./src/tui.tsx",

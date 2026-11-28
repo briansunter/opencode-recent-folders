@@ -20,14 +20,30 @@ extra credentials. Tested with OpenCode **2.0.30**.
 
 ## Install
 
+### From a local checkout (verified)
+
+```sh
+git clone https://github.com/briansunter/opencode-recent-folders.git
+ln -s "$(pwd)/opencode-recent-folders" ~/.config/opencode/plugins/recent-folders
+opencode reload
+```
+
+Requires **OpenCode 2.0**, not V1. Check with `opencode --version`. There is nothing to add to
+`cli.json` and no dependencies to install by hand: the package ships both entrypoints (a no-op
+server plugin and the TUI plugin), and OpenCode provides the Solid/OpenTUI runtime.
+
+### From GitHub
+
 ```sh
 opencode plugin add github:briansunter/opencode-recent-folders
 opencode reload
 ```
 
-Requires **OpenCode 2.0**, not V1. Check with `opencode --version`. The package ships both
-entrypoints (a no-op server plugin and the TUI plugin); there is nothing to add to
-`cli.json` and no dependencies to install by hand. It is published on GitHub, not npm.
+> **OpenCode 2.3.x:** GitHub installs are unpacked under `node_modules`, where the TUI host
+> does not apply its Solid JSX transform, so the picker fails to load (the command never
+> appears). This affects the previous release too; use the local checkout above on 2.3.x.
+
+Use either the local checkout or the GitHub installation, not both.
 
 ## Use
 
@@ -91,7 +107,7 @@ while the dialog is open and never leak to the background or other dialogs.
 
 | Symptom | What to do |
 | --- | --- |
-| The command is missing | Run `opencode plugin list`, then `opencode reload`; reopen the TUI so the `./tui` entrypoint loads. |
+| The command is missing | Run `opencode plugin list`, then `opencode reload`; reopen the TUI so the `./tui` entrypoint loads. On OpenCode 2.3.x, GitHub installs fail this way — install the local checkout instead (see [Install](#install)). |
 | "No recently opened folders were found…" | The server really has no sessions or projects yet. Open a folder or start a session first, then run `/folders` again. |
 | "Could not load recent folders from the server: …" | The discovery request failed or timed out (15s). Check the connection and run `/folders` again. |
 | "Could not switch folders: …" | The location sync failed. The message is the server's error; check the connection and retry. |
