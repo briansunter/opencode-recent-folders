@@ -58,8 +58,9 @@ export function projectActive(project: unknown): number {
 /**
  * Merges sessions and projects into one folder record per directory.
  * Sessions contribute per-directory counts, the title of the most recent
- * session, and recency from time.viewed/updated/created; projects add
- * directories that were opened without a session and their time.active.
+ * session that has one, and recency from time.viewed/updated/created;
+ * projects add directories that were opened without a session and their
+ * time.active.
  *
  * @param sessions newest first, as returned by `client.session.list`
  * @param projects the host's project cache
@@ -69,6 +70,9 @@ export function buildFolderIndex(
   projects: readonly unknown[] | undefined,
 ): FolderRecord[] {
   const folders = new Map<string, FolderRecord>()
+  // Activity of the newest titled session per directory: an untitled newest
+  // session must not hide the newest title that is available.
+  const titleActivity = new Map<string, number>()
   for (const session of Array.isArray(sessions) ? sessions : []) {
     const directory = sessionDirectory(session)
     if (!directory) continue
@@ -84,12 +88,15 @@ export function buildFolderIndex(
         projectName: "",
         fromProject: false,
       })
+      if (lastTitle) titleActivity.set(directory, lastActive)
       continue
     }
     existing.sessionCount += 1
-    if (lastActive >= existing.lastActive) {
-      existing.lastActive = lastActive
-      if (lastTitle) existing.lastTitle = lastTitle
+    if (lastActive >= existing.lastActive) existing.lastActive = lastActive
+    const newestTitle = titleActivity.get(directory)
+    if (lastTitle && (newestTitle === undefined || lastActive >= newestTitle)) {
+      existing.lastTitle = lastTitle
+      titleActivity.set(directory, lastActive)
     }
   }
   for (const project of Array.isArray(projects) ? projects : []) {

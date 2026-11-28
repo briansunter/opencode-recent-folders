@@ -48,5 +48,8 @@
     "formatter": {
       "expand": "auto"
     }
+  },
+  "files": {
+    "includes": ["**", "!dist"]
   }
 }

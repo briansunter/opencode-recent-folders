@@ -117,7 +117,7 @@ test("buildFolderIndex keeps the title of the newest titled session", () => {
   assert.equal(app?.sessionCount, 2)
 })
 
-test("buildFolderIndex shows no title when the newest session has none", () => {
+test("buildFolderIndex falls back to the newest session that has a title", () => {
   const [app] = buildFolderIndex(
     [
       session("new", "/code/app", { updated: NOW }, ""),
@@ -125,7 +125,34 @@ test("buildFolderIndex shows no title when the newest session has none", () => {
     ],
     [],
   )
-  assert.equal(app?.lastTitle, "")
+  assert.equal(app?.lastTitle, "older title", "an untitled newest session does not hide the title")
+})
+
+test("buildFolderIndex picks the newest title regardless of input order", () => {
+  const titled = buildFolderIndex(
+    [
+      session("new", "/code/app", { updated: NOW }, "new title"),
+      session("old", "/code/app", { updated: NOW - DAY }, "old title"),
+    ],
+    [],
+  )
+  const titledReversed = buildFolderIndex(
+    [
+      session("old", "/code/app", { updated: NOW - DAY }, "old title"),
+      session("new", "/code/app", { updated: NOW }, "new title"),
+    ],
+    [],
+  )
+  const untitledNewest = buildFolderIndex(
+    [
+      session("old", "/code/app", { updated: NOW - DAY }, "older title"),
+      session("new", "/code/app", { updated: NOW }, ""),
+    ],
+    [],
+  )
+  assert.equal(titled[0]?.lastTitle, "new title")
+  assert.equal(titledReversed[0]?.lastTitle, "new title")
+  assert.equal(untitledNewest[0]?.lastTitle, "older title")
 })
 
 test("buildFolderIndex takes the later of session and project activity", () => {

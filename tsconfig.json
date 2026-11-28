@@ -18,9 +18,9 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "exactOptionalPropertyTypes": false,
-    "types": ["node"],
+    "types": ["node", "bun"],
     "jsx": "preserve",
     "jsxImportSource": "@opentui/solid"
   },
-  "include": ["index.ts", "tui.tsx", "src", "tests"]
+  "include": ["index.ts", "tui.tsx", "scripts", "src", "tests"]
 }

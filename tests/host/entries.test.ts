@@ -13,8 +13,8 @@ test("the package exports point at the entrypoints OpenCode loads", () => {
   const pkg = JSON.parse(readFileSync(new URL("package.json", packageRoot), "utf8")) as {
     exports: Record<string, string>
   }
-  assert.equal(pkg.exports["."], "./index.ts")
-  assert.equal(pkg.exports["./tui"], "./tui.tsx")
+  assert.equal(pkg.exports["."], "./dist/index.js")
+  assert.equal(pkg.exports["./tui"], "./dist/tui.js")
   for (const target of [pkg.exports["."], pkg.exports["./tui"]]) {
     assert.ok(target)
     assert.ok(existsSync(fileURLToPath(new URL(target, packageRoot))), `${target} exists`)
@@ -25,6 +25,23 @@ test("the server entry keeps its id and has no server behavior", async () => {
   const plugin = (await import("../../index.ts")).default
   assert.equal(plugin.id, SERVER_PLUGIN_ID)
   await plugin.setup({} as never)
+})
+
+type DistPlugin = { readonly default: { readonly id: string; readonly setup: (context: never) => unknown } }
+
+/** Generated dist modules carry no type declarations on purpose. */
+async function importDist(name: string): Promise<DistPlugin> {
+  return (await import(new URL(`../../dist/${name}`, import.meta.url).href)) as DistPlugin
+}
+
+test("the compiled entries load without a transform and register the open command", async () => {
+  const server = (await importDist("index.js")).default
+  assert.equal(server.id, SERVER_PLUGIN_ID)
+  const tui = (await importDist("tui.js")).default
+  assert.equal(tui.id, TUI_PLUGIN_ID)
+  const fake = fakeHost()
+  tui.setup(fake.host as never)
+  assert.equal(fake.layers[0]?.commands?.[0]?.id, "local.recent-folders.open")
 })
 
 test("the tui entry keeps its id and registers the open command", async () => {
