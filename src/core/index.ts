@@ -3,31 +3,31 @@
 export {
   DISCOVER_MAX_PAGES,
   DISCOVER_PAGE_SIZE,
-  discoverSessions,
   type DiscoveredSession,
-  type DiscoveryResult,
   type DiscoverSessionsOptions,
+  type DiscoveryResult,
+  discoverSessions,
   type SessionListFn,
 } from "./discovery.ts"
 export { errorMessage } from "./errors.ts"
 export { isFavorite, normalizeFavorites, toggleFolderFavorite } from "./favorites.ts"
 export {
   buildFolderIndex,
+  type FolderRecord,
   lastActiveOf,
   projectActive,
   projectDirectory,
   sessionDirectory,
-  type FolderRecord,
 } from "./folders.ts"
 export { FolderLocation } from "./location.ts"
 export {
-  buildFolderRows,
-  filterFolderEntries,
   type BuildFolderRowsOptions,
+  buildFolderRows,
   type FolderEntry,
   type FolderHeader,
   type FolderRow,
   type FolderSummary,
+  filterFolderEntries,
 } from "./rows.ts"
 export { singleLine } from "./text.ts"
 export { bucketLabel, formatRelativeTime } from "./time.ts"

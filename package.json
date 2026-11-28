@@ -22,7 +22,11 @@
   },
   "scripts": {
     "test": "bun test",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome format --write .",
+    "check": "bun run typecheck && bun run lint && bun test"
   },
   "peerDependencies": {
     "@opentui/core": ">=0.5.8",
@@ -30,6 +34,7 @@
     "solid-js": ">=1.9.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
     "@opencode/client": "2.0.30",
     "@opencode/plugin": "2.0.30",
     "@opentui/core": ">=0.5.8",

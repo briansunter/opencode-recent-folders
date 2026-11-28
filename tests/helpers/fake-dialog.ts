@@ -20,7 +20,7 @@ export function fakeDialog() {
   let shown: ShownDialog[] = []
   let clearCount = 0
   let waiters: Array<() => void> = []
-  let calls: DialogCall[] = []
+  const calls: DialogCall[] = []
   let seen = 0
 
   const ping = () => {

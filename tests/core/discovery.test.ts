@@ -3,8 +3,8 @@ import test from "node:test"
 import {
   DISCOVER_MAX_PAGES,
   DISCOVER_PAGE_SIZE,
-  discoverSessions,
   type DiscoverSessionsOptions,
+  discoverSessions,
   type SessionListFn,
 } from "../../src/core/discovery.ts"
 import { discovered } from "../helpers/fixtures.ts"
@@ -142,12 +142,6 @@ test("discovery rejects page failures instead of returning a partial list", asyn
     /server down/,
   )
   await assert.rejects(() => discoverSessions({} as unknown as DiscoverSessionsOptions), /required/)
-  await assert.rejects(
-    () => discoverSessions({ list: async () => listed([]), maxPages: 0 }),
-    /positive integers/,
-  )
-  await assert.rejects(
-    () => discoverSessions({ list: async () => listed([]), pageSize: 1.5 }),
-    /positive integers/,
-  )
+  await assert.rejects(() => discoverSessions({ list: async () => listed([]), maxPages: 0 }), /positive integers/)
+  await assert.rejects(() => discoverSessions({ list: async () => listed([]), pageSize: 1.5 }), /positive integers/)
 })

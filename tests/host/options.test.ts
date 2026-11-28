@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { DEFAULT_FOLDERS_BIND, bindFromOption } from "../../src/host/options.ts"
+import { bindFromOption, DEFAULT_FOLDERS_BIND } from "../../src/host/options.ts"
 
 test("bindFromOption keeps a trimmed custom binding", () => {
   assert.equal(bindFromOption("ctrl+alt+f", DEFAULT_FOLDERS_BIND), "ctrl+alt+f")

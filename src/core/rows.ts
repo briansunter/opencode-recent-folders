@@ -1,8 +1,9 @@
 // Presentation model: a flat list of section headers and selectable folder
 // rows. The view renders one element per entry, so highlight-following scroll
 // math and keyboard navigation can share the same indexing.
-import type { FolderRecord } from "./folders.ts"
+
 import { normalizeFavorites } from "./favorites.ts"
+import type { FolderRecord } from "./folders.ts"
 import { bucketLabel, formatRelativeTime } from "./time.ts"
 
 /** The folder fields a row renders; `fromProject` stays in the index. */
@@ -147,11 +148,11 @@ export function filterFolderEntries(
   }
   for (let position = 0; position < kept.length; position++) {
     const entry = kept[position]
-    if (!entry || entry.kind !== "header") continue
+    if (entry?.kind !== "header") continue
     let count = 0
     for (let next = position + 1; next < kept.length; next++) {
       const row = kept[next]
-      if (!row || row.kind === "header") break
+      if (row?.kind !== "row") break
       count += 1
     }
     kept[position] = { ...entry, count }

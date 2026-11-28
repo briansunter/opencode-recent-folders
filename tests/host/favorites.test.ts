@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { FAVORITES_KEY, createFavoritesStore } from "../../src/host/favorites.ts"
+import { createFavoritesStore, FAVORITES_KEY } from "../../src/host/favorites.ts"
 import { fakeHost } from "../helpers/fake-host.ts"
 
 test("favorites restore from storage and persist through the store setter", async () => {

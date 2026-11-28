@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { runFolderPicker, type FolderPickerDeps } from "../../src/picker/flow.ts"
 import type { FolderPickerController } from "../../src/picker/controller.ts"
+import { type FolderPickerDeps, runFolderPicker } from "../../src/picker/flow.ts"
 import { fakeDialog } from "../helpers/fake-dialog.ts"
 import { NOW, session } from "../helpers/fixtures.ts"
 

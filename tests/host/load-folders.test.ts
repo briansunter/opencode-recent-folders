@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { FOLDER_DISCOVERY_TIMEOUT_MS, loadFolders, type FolderSources } from "../../src/host/load-folders.ts"
+import { FOLDER_DISCOVERY_TIMEOUT_MS, type FolderSources, loadFolders } from "../../src/host/load-folders.ts"
 import { fakeHost } from "../helpers/fake-host.ts"
 import { NOW, session } from "../helpers/fixtures.ts"
 

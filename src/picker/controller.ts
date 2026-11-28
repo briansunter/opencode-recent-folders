@@ -7,10 +7,10 @@ import {
   buildFolderIndex,
   buildFolderRows,
   errorMessage,
-  filterFolderEntries,
-  normalizeFavorites,
   type FolderEntry,
   type FolderRow,
+  filterFolderEntries,
+  normalizeFavorites,
 } from "../core/index.ts"
 
 export type FolderPickerRequest = { readonly type: "switch"; readonly directory: string }

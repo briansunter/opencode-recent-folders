@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { buildFolderRows, filterFolderEntries, type FolderEntry } from "../../src/core/rows.ts"
+import { buildFolderRows, type FolderEntry, filterFolderEntries } from "../../src/core/rows.ts"
 import { folderIndexFixture, NOW } from "../helpers/fixtures.ts"
 
 const labels = (entries: readonly FolderEntry[]) =>
@@ -121,8 +121,16 @@ test("filterFolderEntries matches on path, display, title, and project name with
 
   assert.deepEqual(ids(filterFolderEntries("app", entries)), ["#Today", " /code/app"])
   assert.deepEqual(ids(filterFolderEntries("code app", entries)), ["#Today", " /code/app"], "all terms must match")
-  assert.deepEqual(ids(filterFolderEntries("fix login", entries)), ["#Today", " /code/app"], "matches the last session title")
-  assert.deepEqual(ids(filterFolderEntries("old", entries)), ["#★ Favorites", " /code/old"], "favorites section survives with its row")
+  assert.deepEqual(
+    ids(filterFolderEntries("fix login", entries)),
+    ["#Today", " /code/app"],
+    "matches the last session title",
+  )
+  assert.deepEqual(
+    ids(filterFolderEntries("old", entries)),
+    ["#★ Favorites", " /code/old"],
+    "favorites section survives with its row",
+  )
   assert.deepEqual(ids(filterFolderEntries("nothing-here", entries)), [])
   assert.deepEqual(ids(filterFolderEntries("", entries)), ids(entries), "an empty query keeps every section")
   assert.deepEqual(ids(filterFolderEntries("  ", entries)), ids(entries))

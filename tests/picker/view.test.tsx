@@ -304,7 +304,10 @@ for (const palette of paletteCases) {
 test("without a theme mode the dialog uses the dark palette", async () => {
   const picker = await startPicker()
   try {
-    const title = picker.setup.captureSpans().lines.flatMap(line => line.spans).find(span => span.text.includes("Recent folders"))
+    const title = picker.setup
+      .captureSpans()
+      .lines.flatMap(line => line.spans)
+      .find(span => span.text.includes("Recent folders"))
     assert.ok(title)
     assert.ok(title.fg.equals(RGBA.fromHex("#e6edf3")))
   } finally {
@@ -398,4 +401,3 @@ test("the footer wraps instead of dropping actions in a narrow terminal", async 
     await picker.setup.dispose()
   }
 })
-

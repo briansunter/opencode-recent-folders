@@ -32,7 +32,10 @@ test("every picker command has a unique, stable, prefixed id", () => {
   const commands = folderPickerCommands(controller)
   const ids = commands.map(command => command.id)
   assert.equal(new Set(ids).size, ids.length, "ids are unique")
-  assert.ok(ids.every(id => id.startsWith(`${PICKER_COMMAND_PREFIX}.`)), "ids share the picker prefix")
+  assert.ok(
+    ids.every(id => id.startsWith(`${PICKER_COMMAND_PREFIX}.`)),
+    "ids share the picker prefix",
+  )
   assert.deepEqual(ids.slice().sort(), Object.values(PICKER_COMMAND).slice().sort())
 })
 
@@ -59,9 +62,9 @@ test("commands drive the controller", () => {
 
 test("escape reports not-handled so the host closes the picker", () => {
   const { controller } = fakeController()
-  const escape = folderPickerCommands(controller).find(command => command.bind === "escape")
-  assert.ok(escape)
-  assert.equal(escape.run(), false)
+  const closeCommand = folderPickerCommands(controller).find(command => command.bind === "escape")
+  assert.ok(closeCommand)
+  assert.equal(closeCommand.run(), false)
 })
 
 test("footer actions reference real commands with matching default bindings", () => {

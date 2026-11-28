@@ -8,7 +8,7 @@ import { DEFAULT_FOLDERS_BIND } from "../../src/host/options.ts"
 import { setupRecentFolders } from "../../src/host/setup.ts"
 import { OPEN_COMMAND_ID } from "../../src/ids.ts"
 import { settle, tick, waitFor } from "../helpers/async.ts"
-import { fakeHost, type FakeHost, type FakeHostOptions } from "../helpers/fake-host.ts"
+import { type FakeHost, type FakeHostOptions, fakeHost } from "../helpers/fake-host.ts"
 import { DAY, NOW, session } from "../helpers/fixtures.ts"
 import { mountLatestDialog } from "../helpers/mount-dialog.tsx"
 

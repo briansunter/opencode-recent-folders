@@ -1,6 +1,7 @@
 // Flow: shows the dialog, serves the switch request, and reports the outcome.
-import type { JSX } from "@opentui/solid"
+
 import type { KeymapLayer } from "@opencode/plugin/tui/context"
+import type { JSX } from "@opentui/solid"
 import { errorMessage, normalizeFavorites } from "../core/index.ts"
 import { createFolderPickerController, type FolderPickerController, type ToastFn } from "./controller.ts"
 import { FolderPickerDialog } from "./view.tsx"

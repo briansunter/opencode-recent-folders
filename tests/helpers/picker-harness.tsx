@@ -5,14 +5,14 @@
 import type { KeymapLayer } from "@opencode/plugin/tui/context"
 import { createSignal } from "solid-js"
 import { toggleFolderFavorite } from "../../src/core/index.ts"
-import { runFolderPicker, type FolderPickerDeps, type FolderPickerOutcome } from "../../src/picker/flow.ts"
+import { type FolderPickerDeps, type FolderPickerOutcome, runFolderPicker } from "../../src/picker/flow.ts"
 import { settle } from "./async.ts"
-import { fakeDialog, type FakeDialog } from "./fake-dialog.ts"
+import { type FakeDialog, fakeDialog } from "./fake-dialog.ts"
 import { DAY, HOUR, NOW, session } from "./fixtures.ts"
 import { mountLatestDialog, type TestRendererSetup } from "./mount-dialog.tsx"
 
-export type { TestRendererSetup } from "./mount-dialog.tsx"
 export { settle } from "./async.ts"
+export type { TestRendererSetup } from "./mount-dialog.tsx"
 
 export type ToastRecord = { message: string; variant?: string }
 

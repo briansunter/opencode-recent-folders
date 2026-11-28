@@ -1,8 +1,9 @@
 // Mounts whatever render function a fake dialog's latest show carries. A keyed
 // Show re-runs (and disposes the previous child) whenever the version
 // changes — the same replace-and-remount the host DialogProvider performs.
-import { testRender } from "@opentui/solid"
+
 import type { JSX } from "@opentui/solid"
+import { testRender } from "@opentui/solid"
 import { createSignal, Show } from "solid-js"
 import { settle } from "./async.ts"
 import type { FakeDialog } from "./fake-dialog.ts"
@@ -14,10 +15,7 @@ export type MountedDialog = {
   frame: () => string
 }
 
-export async function mountLatestDialog(
-  driver: FakeDialog,
-  size = { width: 100, height: 44 },
-): Promise<MountedDialog> {
+export async function mountLatestDialog(driver: FakeDialog, size = { width: 100, height: 44 }): Promise<MountedDialog> {
   let currentRender: (() => JSX.Element) | undefined
   const [version, bumpVersion] = createSignal(0)
   const syncRender = () => {

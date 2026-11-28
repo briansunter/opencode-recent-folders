@@ -7,12 +7,13 @@
 // dialog JSX unmounts, so bindings never leak to the background. Escape
 // returns false ("not handled"), letting the host's own dialog layer close
 // the picker.
-import { CliRenderEvents, TextAttributes, type InputRenderable, type ScrollBoxRenderable } from "@opentui/core"
+
+import type { KeymapLayer } from "@opencode/plugin/tui/context"
+import { CliRenderEvents, type InputRenderable, type ScrollBoxRenderable, TextAttributes } from "@opentui/core"
 import type { JSX } from "@opentui/solid"
 import { useRenderer, useTerminalDimensions } from "@opentui/solid"
-import type { KeymapLayer } from "@opencode/plugin/tui/context"
 import { createEffect, createMemo, For, Show, untrack } from "solid-js"
-import { singleLine, type FolderRow } from "../core/index.ts"
+import { type FolderRow, singleLine } from "../core/index.ts"
 import { FOOTER_ACTIONS, folderPickerCommands } from "./commands.ts"
 import type { FolderPickerController } from "./controller.ts"
 
@@ -117,9 +118,7 @@ export function FolderPickerDialog(props: {
         <Show
           when={c.rows().length > 0}
           fallback={
-            <text fg={colors.muted}>
-              {c.query() ? `No folders match "${c.query()}".` : "No folders available."}
-            </text>
+            <text fg={colors.muted}>{c.query() ? `No folders match "${c.query()}".` : "No folders available."}</text>
           }
         >
           <scrollbox
@@ -139,6 +138,7 @@ export function FolderPickerDialog(props: {
                     </text>
                   </box>
                 ) : (
+                  // biome-ignore lint/a11y/noStaticElementInteractions: a TUI row is not a DOM element; clicking it is the interaction
                   <box
                     flexDirection="column"
                     onMouseUp={() => {

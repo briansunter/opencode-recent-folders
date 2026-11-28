@@ -8,6 +8,7 @@ export type FolderPickerCommand = {
   readonly title: string
   readonly group: string
   readonly bind: string
+  // biome-ignore lint/suspicious/noConfusingVoidType: void is the host command contract
   readonly run: () => boolean | undefined | void
 }
 
@@ -24,9 +25,21 @@ export function folderPickerCommands(c: FolderPickerController): readonly Folder
       bind: "pagedown",
       run: () => c.move(10),
     },
-    { id: PICKER_COMMAND.first, title: "First folder", group: "Recent Folders", bind: "home", run: () => c.moveFirst() },
+    {
+      id: PICKER_COMMAND.first,
+      title: "First folder",
+      group: "Recent Folders",
+      bind: "home",
+      run: () => c.moveFirst(),
+    },
     { id: PICKER_COMMAND.last, title: "Last folder", group: "Recent Folders", bind: "end", run: () => c.moveLast() },
-    { id: PICKER_COMMAND.switch, title: "Switch folder", group: "Recent Folders", bind: "enter", run: () => c.activate() },
+    {
+      id: PICKER_COMMAND.switch,
+      title: "Switch folder",
+      group: "Recent Folders",
+      bind: "enter",
+      run: () => c.activate(),
+    },
     {
       id: PICKER_COMMAND.favorite,
       title: "Toggle favorite",

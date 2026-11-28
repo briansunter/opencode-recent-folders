@@ -52,7 +52,12 @@ test("projectActive takes the highest of active/updated/created", () => {
 
 test("buildFolderIndex merges sessions and projects per directory", () => {
   const sessions = [
-    session("a", "/code/app", { created: NOW - 10 * DAY, updated: NOW - 5 * MINUTE, viewed: NOW - MINUTE }, "Fix login"),
+    session(
+      "a",
+      "/code/app",
+      { created: NOW - 10 * DAY, updated: NOW - 5 * MINUTE, viewed: NOW - MINUTE },
+      "Fix login",
+    ),
     session("b", "/code/app", { created: NOW - 20 * DAY, updated: NOW - 30 * DAY }, "Old work"),
     session("c", "/code/docs", { updated: NOW - HOUR }),
   ]

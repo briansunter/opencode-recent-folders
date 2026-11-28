@@ -1,5 +1,5 @@
-import type { JSX } from "@opentui/solid"
 import type { Context } from "@opencode/plugin/tui/context"
+import type { JSX } from "@opentui/solid"
 import type { FolderPickerDialogSurface } from "../picker/flow.ts"
 
 // One macrotask of breathing room before pushing a dialog: the host is still
@@ -12,7 +12,9 @@ const tick = () => new Promise<void>(resolve => setTimeout(resolve, 0))
  * macrotask. set and clear stay synchronous: they apply to a dialog that is
  * already on screen.
  */
-export function deferredDialog(host: Pick<Context["ui"]["dialog"], "show" | "set" | "clear" | "alert">): FolderPickerDialogSurface {
+export function deferredDialog(
+  host: Pick<Context["ui"]["dialog"], "show" | "set" | "clear" | "alert">,
+): FolderPickerDialogSurface {
   return {
     async show(render: () => JSX.Element, onClose?: () => void) {
       await tick()
