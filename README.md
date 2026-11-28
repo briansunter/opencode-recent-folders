@@ -20,30 +20,30 @@ extra credentials. Tested with OpenCode **2.0.30**.
 
 ## Install
 
-### From a local checkout (verified)
-
-```sh
-git clone https://github.com/briansunter/opencode-recent-folders.git
-ln -s "$(pwd)/opencode-recent-folders" ~/.config/opencode/plugins/recent-folders
-opencode reload
-```
-
-Requires **OpenCode 2.0**, not V1. Check with `opencode --version`. There is nothing to add to
-`cli.json` and no dependencies to install by hand: the package ships both entrypoints (a no-op
-server plugin and the TUI plugin), and OpenCode provides the Solid/OpenTUI runtime.
-
-### From GitHub
-
 ```sh
 opencode plugin add github:briansunter/opencode-recent-folders
 opencode reload
 ```
 
-> **OpenCode 2.3.x:** GitHub installs are unpacked under `node_modules`, where the TUI host
-> does not apply its Solid JSX transform, so the picker fails to load (the command never
-> appears). This affects the previous release too; use the local checkout above on 2.3.x.
+Requires **OpenCode 2.0**, not V1. Check with `opencode --version`. There is nothing to add to
+`cli.json` and no dependencies to install by hand: the package ships precompiled entrypoints (a
+no-op server plugin and the TUI plugin), and OpenCode provides the Solid/OpenTUI runtime. The
+install needs no build step.
 
-Use either the local checkout or the GitHub installation, not both.
+### From a local checkout
+
+To run a checkout instead (development), symlink it into OpenCode's plugin directory:
+
+```sh
+git clone https://github.com/briansunter/opencode-recent-folders.git
+cd opencode-recent-folders
+bun install
+bun run bundle     # compiles dist/, the files OpenCode loads
+ln -s "$(pwd)" ~/.config/opencode/plugins/recent-folders
+opencode reload
+```
+
+Use either the GitHub installation or the local symlink, not both.
 
 ## Use
 
@@ -107,7 +107,7 @@ while the dialog is open and never leak to the background or other dialogs.
 
 | Symptom | What to do |
 | --- | --- |
-| The command is missing | Run `opencode plugin list`, then `opencode reload`; reopen the TUI so the `./tui` entrypoint loads. On OpenCode 2.3.x, GitHub installs fail this way — install the local checkout instead (see [Install](#install)). |
+| The command is missing | Run `opencode plugin list`, then `opencode reload`; reopen the TUI so the `./tui` entrypoint loads. |
 | "No recently opened folders were found…" | The server really has no sessions or projects yet. Open a folder or start a session first, then run `/folders` again. |
 | "Could not load recent folders from the server: …" | The discovery request failed or timed out (15s). Check the connection and run `/folders` again. |
 | "Could not switch folders: …" | The location sync failed. The message is the server's error; check the connection and retry. |
@@ -118,23 +118,21 @@ while the dialog is open and never leak to the background or other dialogs.
 ```sh
 git clone https://github.com/briansunter/opencode-recent-folders.git
 cd opencode-recent-folders
-bun install       # dev-only dependencies (plugin types, OpenTUI peers, Biome)
-bun run check     # typecheck + lint/format check + tests — the same gate CI runs
-bun test          # all tests (bunfig.toml preloads the Solid JSX transform)
-bun run typecheck # tsc --noEmit against the @opencode/plugin 2.0.30 types
-bun run lint      # Biome lint + format check
-bun run lint:fix  # apply the Biome fixes
+bun install        # dev-only dependencies (plugin types, OpenTUI peers, Biome)
+bun run check      # typecheck + lint + bundle staleness + tests — the CI gate
+bun run bundle     # rebuild dist/ after changing src/ or an entry
+bun test           # tests only (bunfig.toml preloads the Solid JSX transform)
+bun run typecheck  # tsc --noEmit against the @opencode/plugin 2.0.30 types
+bun run lint       # Biome lint + format check
+bun run lint:fix   # apply the Biome fixes
 ```
 
-To load the checkout instead, symlink it into OpenCode's plugin directory and reload:
-
-```sh
-mkdir -p ~/.config/opencode/plugins
-ln -s "$(pwd)" ~/.config/opencode/plugins/recent-folders
-opencode reload
-```
-
-Use either the GitHub installation or the local symlink, not both.
+OpenCode loads `dist/`, never `src/`: run `bun run bundle` after a change, then reload the TUI.
+`bun run check` rebuilds and fails if `dist/` drifted from the sources, so a stale bundle cannot
+be committed. Never name a package script `build`, `prepare`, `install`, `postinstall`, or
+`prepack`: pacote runs `npm install` inside the clone for those when installing a git
+dependency, and OpenCode 2.3.x's bundled npm fails that step. That is why the script is
+`bundle` and the compiled output is committed.
 
 ### How it works
 
@@ -150,14 +148,19 @@ src/
 │             deferred dialog, durable favorites, 15s-bounded discovery with a
 │             project-cache fallback, navigation, one-flow-at-a-time gate, options
 └── ids.ts    stable plugin and command IDs (pinned by tests/ids.test.ts)
-index.ts      no-op server entry; the package's "." export
-tui.tsx       TUI entry; the package's "./tui" export, passes the real context
+index.ts      no-op server entry, the build input for dist/index.js
+tui.tsx       TUI entry, the build input for dist/tui.js; hands the real context
               to setupRecentFolders
+
+scripts/build.ts  compiles both entries with the host's Solid JSX transform
+dist/             committed build output; package exports and installs use it
 ```
 
-The two entries stay at the package root because OpenCode caches each part's path when the
-plugin first loads: moving them would break hot reloads in already running instances until
-they restart. Everything they wire together lives under `src/`.
+`dist/` is what OpenCode loads. The host applies its Solid JSX transform only to plugin sources
+outside `node_modules`, and installed packages live inside `node_modules`, so the TUI entry is
+compiled at bundle time instead of load time. The two entries stay at the package root because
+OpenCode caches each part's path when the plugin first loads: moving them would break hot
+reloads in already running instances until they restart.
 
 The host port (`RecentFoldersHost` in `src/host/setup.ts`) is a narrow slice of
 `@opencode/plugin/tui`'s context. `tui.tsx` hands it the real `Context`, so the compiler
@@ -180,7 +183,8 @@ renderer: typing in the real search input, clicking a row with the mouse, theme 
 scrolling in a short terminal, and re-shows that keep the query and favorites. `tests/host`
 runs the real wiring against a typed fake host — command → gate → discovery → dialog →
 `ctrl+f` persistence → Enter → `router.navigate` → toast — plus the busy guard, error
-reporting, and the actual entrypoints the package exports.
+reporting, the compiled `dist/` entries, and the actual entrypoints the package exports.
+`bun run check` also rebuilds `dist/` and fails if it does not match the sources.
 
 ## License
 
