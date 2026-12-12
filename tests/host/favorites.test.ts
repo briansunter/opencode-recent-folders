@@ -23,6 +23,12 @@ test("stored favorites are normalized on write", async () => {
   assert.deepEqual(favorites.favorites(), ["/a", "/b"])
 })
 
+test("a null stored value reads as no favorites", () => {
+  const fake = fakeHost({ storage: { [FAVORITES_KEY]: null } })
+  const favorites = createFavoritesStore(fake.host.storage)
+  assert.deepEqual(favorites.favorites(), [])
+})
+
 test("the storage key is a stable user-data contract", () => {
   assert.equal(FAVORITES_KEY, "favorites")
 })

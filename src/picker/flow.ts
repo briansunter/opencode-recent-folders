@@ -2,7 +2,7 @@
 
 import type { KeymapLayer } from "@opencode/plugin/tui/context"
 import type { JSX } from "@opentui/solid"
-import { errorMessage, normalizeFavorites } from "../core/index.ts"
+import { buildFolderIndex, errorMessage, normalizeFavorites } from "../core/index.ts"
 import { createFolderPickerController, type FolderPickerController, type ToastFn } from "./controller.ts"
 import { FolderPickerDialog } from "./view.tsx"
 
@@ -18,7 +18,7 @@ export type FolderPickerDeps = {
   readonly layer: (factory: () => KeymapLayer) => void
   readonly shortcut?: (id: string) => readonly string[] | undefined
   readonly themeMode?: string
-  readonly loadFolders: () => Promise<{ sessions?: unknown; projects?: unknown }>
+  readonly loadFolders: () => Promise<{ sessions?: unknown; projects?: unknown; truncated?: unknown }>
   readonly favorites?: () => readonly string[]
   readonly toggleFavorite?: (directory: string) => void | Promise<void>
   readonly switchFolder: (directory: string) => void | Promise<void>
@@ -38,7 +38,7 @@ export type FolderPickerOutcome =
 export async function runFolderPicker(deps: FolderPickerDeps): Promise<FolderPickerOutcome> {
   const { dialog, layer } = deps
   const toast = deps.toast
-  let loaded: { sessions?: unknown; projects?: unknown }
+  let loaded: { sessions?: unknown; projects?: unknown; truncated?: unknown }
   try {
     loaded = await deps.loadFolders()
   } catch (error) {
@@ -49,7 +49,10 @@ export async function runFolderPicker(deps: FolderPickerDeps): Promise<FolderPic
   const sessions = Array.isArray(loaded?.sessions) ? (loaded.sessions as Record<string, unknown>[]) : []
   const projects = Array.isArray(loaded?.projects) ? (loaded.projects as Record<string, unknown>[]) : []
   const favorites = normalizeFavorites(deps.favorites?.())
-  if (!sessions.length && !projects.length && !favorites.length) {
+  // Judge emptiness by the folders that would be listed, not the raw payload:
+  // the synthetic global project ("/") and records without a directory never
+  // become rows, and a fresh server always reports the global project.
+  if (!favorites.length && buildFolderIndex(sessions, projects).length === 0) {
     await dialog.alert({
       title: "Recent folders",
       message: "No recently opened folders were found on the connected server. Open a folder or start a session first.",
@@ -61,6 +64,7 @@ export async function runFolderPicker(deps: FolderPickerDeps): Promise<FolderPic
     projects,
     favorites: deps.favorites ?? (() => []),
     toggleFavorite: deps.toggleFavorite,
+    truncatedAt: loaded?.truncated === true ? sessions.length : undefined,
     current: deps.current,
     formatPath: deps.formatPath,
     now: deps.now,

@@ -105,6 +105,15 @@ test("non-array payloads collapse to an empty server", async () => {
   assert.deepEqual(await flow.done, { status: "cancelled" })
 })
 
+test("a server with only the synthetic global project gets the empty-server alert", async () => {
+  const flow = makeFlow({
+    loadFolders: async () => ({ sessions: [], projects: [{ canonical: "/", name: "global" }, { name: "no dir" }] }),
+  })
+  assert.deepEqual(await flow.driver.next(), { kind: "alert" })
+  flow.driver.closeAlert()
+  assert.deepEqual(await flow.done, { status: "cancelled" })
+})
+
 test("a switch failure reports the server error and does not toast success", async () => {
   const flow = makeFlow({
     switchFolder: async () => {

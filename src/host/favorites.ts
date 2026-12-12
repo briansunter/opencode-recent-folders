@@ -17,7 +17,9 @@ export function createFavoritesStore(storage: Pick<Context["storage"], "store">)
   })
   return {
     /** Reactive read for the picker's controller. */
-    favorites: () => favorites.folders,
+    // A hand-edited or corrupt store may hold null; the controller
+    // normalizes whatever list comes back.
+    favorites: () => (favorites as FavoritesState | null | undefined)?.folders ?? [],
     toggleFavorite: async (directory: string) => {
       await setFavorites(draft => {
         draft.folders = toggleFolderFavorite(draft.folders, directory)

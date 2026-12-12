@@ -7,7 +7,8 @@ import test from "node:test"
 import { RGBA } from "@opentui/core"
 import { PICKER_COMMAND } from "../../src/ids.ts"
 import { waitFor } from "../helpers/async.ts"
-import { settle, startPicker } from "../helpers/picker-harness.tsx"
+import { NOW } from "../helpers/fixtures.ts"
+import { settle, startPicker, uiProjects, uiSessions } from "../helpers/picker-harness.tsx"
 
 test("the dialog renders day sections in recency order and marks the current folder", async () => {
   const picker = await startPicker()
@@ -356,15 +357,39 @@ test("scrolling keeps the highlighted row's metadata line and its section header
   }
 })
 
-test("a server with only the synthetic global project shows the empty state", async () => {
+test("a capped discovery says so under the title", async () => {
   const picker = await startPicker({
-    loadFolders: async () => ({ sessions: [], projects: [{ canonical: "/", name: "global" }] }),
+    loadFolders: async () => ({ sessions: uiSessions(), projects: uiProjects(), truncated: true }),
   })
   try {
-    assert.equal(picker.first.kind, "show", "projects exist, so the picker still opens")
-    const frame = picker.frame()
-    assert.match(frame, /No folders available\./)
-    assert.match(frame, /Recent folders — 0 folders/)
+    assert.match(picker.frame(), /Only the newest 3 sessions were scanned; older folders may be missing\./)
+  } finally {
+    picker.driver.closeShow()
+    await picker.done
+    await picker.setup.dispose()
+  }
+})
+
+test("a complete discovery shows no notice", async () => {
+  const picker = await startPicker()
+  try {
+    assert.doesNotMatch(picker.frame(), /Only the newest/)
+  } finally {
+    picker.driver.closeShow()
+    await picker.done
+    await picker.setup.dispose()
+  }
+})
+
+test("a multi-line project name stays on the row's metadata line", async () => {
+  const picker = await startPicker({
+    loadFolders: async () => ({
+      sessions: [],
+      projects: [{ canonical: "/code/multi", name: "line one\nline two", time: { active: NOW } }],
+    }),
+  })
+  try {
+    assert.match(picker.frame(), /no sessions yet · line one line two/)
   } finally {
     picker.driver.closeShow()
     await picker.done

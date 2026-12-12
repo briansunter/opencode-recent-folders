@@ -475,14 +475,18 @@ function createFolderPickerController(options) {
       });
     }
     function titleLine() {
-      const count = rows().length;
-      const favoritesCount = normalizeFavorites(favorites()).length;
+      const list = rows();
+      const count = list.length;
+      const favoritesCount = list.filter((row) => row.favorite).length;
       return `Recent folders \u2014 ${count} folder${count === 1 ? "" : "s"}${favoritesCount ? ` \xB7 ${favoritesCount} favorite${favoritesCount === 1 ? "" : "s"}` : ""}`;
     }
+    const truncatedAt = options.truncatedAt;
+    const notice = () => typeof truncatedAt === "number" ? `Only the newest ${truncatedAt} sessions were scanned; older folders may be missing.` : "";
     return {
       query: () => query(),
       setQuery: (value) => setQuerySignal(String(value ?? "")),
       titleLine,
+      notice,
       entries,
       rows,
       highlightedId: () => highlight(),
@@ -516,9 +520,9 @@ function createFolderPickerController(options) {
 import { createTextNode as _$createTextNode } from "@opentui/solid";
 import { memo as _$memo } from "@opentui/solid";
 import { insertNode as _$insertNode } from "@opentui/solid";
-import { effect as _$effect } from "@opentui/solid";
-import { createComponent as _$createComponent } from "@opentui/solid";
 import { use as _$use } from "@opentui/solid";
+import { createComponent as _$createComponent } from "@opentui/solid";
+import { effect as _$effect } from "@opentui/solid";
 import { insert as _$insert } from "@opentui/solid";
 import { setProp as _$setProp } from "@opentui/solid";
 import { createElement as _$createElement } from "@opentui/solid";
@@ -647,108 +651,119 @@ function FolderPickerDialog(props) {
     if (!parts.length)
       parts.push("no sessions yet");
     if (row.projectName)
-      parts.push(row.projectName);
+      parts.push(singleLine(row.projectName, 40));
     return parts.join(" \xB7 ");
   };
   return (() => {
-    var _el$ = _$createElement("box"), _el$2 = _$createElement("text"), _el$3 = _$createElement("input"), _el$4 = _$createElement("box"), _el$6 = _$createElement("box");
+    var _el$ = _$createElement("box"), _el$2 = _$createElement("text"), _el$4 = _$createElement("input"), _el$5 = _$createElement("box"), _el$7 = _$createElement("box");
     _$insertNode(_el$, _el$2);
-    _$insertNode(_el$, _el$3);
     _$insertNode(_el$, _el$4);
-    _$insertNode(_el$, _el$6);
+    _$insertNode(_el$, _el$5);
+    _$insertNode(_el$, _el$7);
     _$setProp(_el$, "flexDirection", "column");
     _$setProp(_el$, "gap", 1);
     _$setProp(_el$, "paddingBottom", 1);
     _$setProp(_el$, "paddingLeft", 3);
     _$setProp(_el$, "paddingRight", 3);
     _$insert(_el$2, () => c.titleLine());
-    _$use(attachInput, _el$3);
-    _$setProp(_el$3, "onInput", (value) => c.setQuery(value));
-    _$setProp(_el$3, "placeholder", "Search folders by path, title, or project\u2026");
-    _$setProp(_el$4, "flexGrow", 1);
-    _$setProp(_el$4, "flexShrink", 1);
-    _$setProp(_el$4, "paddingLeft", 1);
-    _$setProp(_el$4, "paddingRight", 1);
-    _$insert(_el$4, _$createComponent(Show, {
+    _$insert(_el$, _$createComponent(Show, {
+      get when() {
+        return c.notice();
+      },
+      get children() {
+        var _el$3 = _$createElement("text");
+        _$insert(_el$3, () => c.notice());
+        _$effect((_$p) => _$setProp(_el$3, "fg", colors.muted, _$p));
+        return _el$3;
+      }
+    }), _el$4);
+    _$use(attachInput, _el$4);
+    _$setProp(_el$4, "onInput", (value) => c.setQuery(value));
+    _$setProp(_el$4, "placeholder", "Search folders by path, title, or project\u2026");
+    _$setProp(_el$5, "flexGrow", 1);
+    _$setProp(_el$5, "flexShrink", 1);
+    _$setProp(_el$5, "paddingLeft", 1);
+    _$setProp(_el$5, "paddingRight", 1);
+    _$insert(_el$5, _$createComponent(Show, {
       get when() {
         return c.rows().length > 0;
       },
       get fallback() {
         return (() => {
-          var _el$7 = _$createElement("text");
-          _$insert(_el$7, (() => {
+          var _el$8 = _$createElement("text");
+          _$insert(_el$8, (() => {
             var _c$ = _$memo(() => !!c.query());
             return () => _c$() ? `No folders match "${c.query()}".` : "No folders available.";
           })());
-          _$effect((_$p) => _$setProp(_el$7, "fg", colors.muted, _$p));
-          return _el$7;
+          _$effect((_$p) => _$setProp(_el$8, "fg", colors.muted, _$p));
+          return _el$8;
         })();
       },
       get children() {
-        var _el$5 = _$createElement("scrollbox");
+        var _el$6 = _$createElement("scrollbox");
         _$use((node) => {
           scroll = node;
-        }, _el$5);
-        _$setProp(_el$5, "paddingLeft", 1);
-        _$setProp(_el$5, "paddingRight", 1);
-        _$insert(_el$5, _$createComponent(For, {
+        }, _el$6);
+        _$setProp(_el$6, "paddingLeft", 1);
+        _$setProp(_el$6, "paddingRight", 1);
+        _$insert(_el$6, _$createComponent(For, {
           get each() {
             return c.entries();
           },
           children: (entry) => entry.kind === "header" ? (() => {
-            var _el$8 = _$createElement("box"), _el$9 = _$createElement("text");
-            _$insertNode(_el$8, _el$9);
-            _$setProp(_el$8, "paddingTop", 1);
-            _$setProp(_el$9, "wrapMode", "none");
-            _$insert(_el$9, () => `${entry.label} (${entry.count})`);
+            var _el$9 = _$createElement("box"), _el$0 = _$createElement("text");
+            _$insertNode(_el$9, _el$0);
+            _$setProp(_el$9, "paddingTop", 1);
+            _$setProp(_el$0, "wrapMode", "none");
+            _$insert(_el$0, () => `${entry.label} (${entry.count})`);
             _$effect((_p$) => {
               var _v$5 = TextAttributes.BOLD, _v$6 = colors.accent;
-              _v$5 !== _p$.e && (_p$.e = _$setProp(_el$9, "attributes", _v$5, _p$.e));
-              _v$6 !== _p$.t && (_p$.t = _$setProp(_el$9, "fg", _v$6, _p$.t));
+              _v$5 !== _p$.e && (_p$.e = _$setProp(_el$0, "attributes", _v$5, _p$.e));
+              _v$6 !== _p$.t && (_p$.t = _$setProp(_el$0, "fg", _v$6, _p$.t));
               return _p$;
             }, {
               e: undefined,
               t: undefined
             });
-            return _el$8;
+            return _el$9;
           })() : (() => {
-            var _el$0 = _$createElement("box"), _el$1 = _$createElement("box"), _el$10 = _$createElement("text"), _el$11 = _$createElement("text"), _el$12 = _$createElement("text"), _el$13 = _$createElement("text"), _el$14 = _$createElement("box"), _el$15 = _$createElement("text");
-            _$insertNode(_el$0, _el$1);
-            _$insertNode(_el$0, _el$14);
-            _$setProp(_el$0, "flexDirection", "column");
-            _$setProp(_el$0, "onMouseUp", () => {
+            var _el$1 = _$createElement("box"), _el$10 = _$createElement("box"), _el$11 = _$createElement("text"), _el$12 = _$createElement("text"), _el$13 = _$createElement("text"), _el$14 = _$createElement("text"), _el$15 = _$createElement("box"), _el$16 = _$createElement("text");
+            _$insertNode(_el$1, _el$10);
+            _$insertNode(_el$1, _el$15);
+            _$setProp(_el$1, "flexDirection", "column");
+            _$setProp(_el$1, "onMouseUp", () => {
               c.activateAt(entry.directory);
             });
-            _$insertNode(_el$1, _el$10);
-            _$insertNode(_el$1, _el$11);
-            _$insertNode(_el$1, _el$12);
-            _$insertNode(_el$1, _el$13);
-            _$setProp(_el$1, "flexDirection", "row");
-            _$setProp(_el$1, "gap", 1);
-            _$setProp(_el$10, "flexShrink", 0);
-            _$insert(_el$10, () => entry.id === c.highlightedId() ? "\u203A" : " ");
+            _$insertNode(_el$10, _el$11);
+            _$insertNode(_el$10, _el$12);
+            _$insertNode(_el$10, _el$13);
+            _$insertNode(_el$10, _el$14);
+            _$setProp(_el$10, "flexDirection", "row");
+            _$setProp(_el$10, "gap", 1);
             _$setProp(_el$11, "flexShrink", 0);
-            _$insert(_el$11, () => entry.current ? "\u25CF" : " ");
-            _$setProp(_el$12, "flexGrow", 1);
-            _$setProp(_el$12, "overflow", "hidden");
-            _$setProp(_el$12, "wrapMode", "none");
-            _$insert(_el$12, () => entry.display);
-            _$setProp(_el$13, "flexShrink", 0);
+            _$insert(_el$11, () => entry.id === c.highlightedId() ? "\u203A" : " ");
+            _$setProp(_el$12, "flexShrink", 0);
+            _$insert(_el$12, () => entry.current ? "\u25CF" : " ");
+            _$setProp(_el$13, "flexGrow", 1);
+            _$setProp(_el$13, "overflow", "hidden");
             _$setProp(_el$13, "wrapMode", "none");
-            _$insert(_el$13, () => entry.updated);
-            _$insertNode(_el$14, _el$15);
-            _$setProp(_el$14, "paddingLeft", 2);
-            _$setProp(_el$15, "overflow", "hidden");
-            _$setProp(_el$15, "wrapMode", "none");
-            _$insert(_el$15, () => metaFor(entry));
+            _$insert(_el$13, () => entry.display);
+            _$setProp(_el$14, "flexShrink", 0);
+            _$setProp(_el$14, "wrapMode", "none");
+            _$insert(_el$14, () => entry.updated);
+            _$insertNode(_el$15, _el$16);
+            _$setProp(_el$15, "paddingLeft", 2);
+            _$setProp(_el$16, "overflow", "hidden");
+            _$setProp(_el$16, "wrapMode", "none");
+            _$insert(_el$16, () => metaFor(entry));
             _$effect((_p$) => {
               var _v$7 = entry.id === c.highlightedId() ? colors.accent : undefined, _v$8 = entry.current ? colors.check : undefined, _v$9 = entry.id === c.highlightedId() ? colors.accent : colors.base, _v$0 = entry.id === c.highlightedId() ? TextAttributes.BOLD : undefined, { muted: _v$1, muted: _v$10 } = colors;
-              _v$7 !== _p$.e && (_p$.e = _$setProp(_el$10, "fg", _v$7, _p$.e));
-              _v$8 !== _p$.t && (_p$.t = _$setProp(_el$11, "fg", _v$8, _p$.t));
-              _v$9 !== _p$.a && (_p$.a = _$setProp(_el$12, "fg", _v$9, _p$.a));
-              _v$0 !== _p$.o && (_p$.o = _$setProp(_el$12, "attributes", _v$0, _p$.o));
-              _v$1 !== _p$.i && (_p$.i = _$setProp(_el$13, "fg", _v$1, _p$.i));
-              _v$10 !== _p$.n && (_p$.n = _$setProp(_el$15, "fg", _v$10, _p$.n));
+              _v$7 !== _p$.e && (_p$.e = _$setProp(_el$11, "fg", _v$7, _p$.e));
+              _v$8 !== _p$.t && (_p$.t = _$setProp(_el$12, "fg", _v$8, _p$.t));
+              _v$9 !== _p$.a && (_p$.a = _$setProp(_el$13, "fg", _v$9, _p$.a));
+              _v$0 !== _p$.o && (_p$.o = _$setProp(_el$13, "attributes", _v$0, _p$.o));
+              _v$1 !== _p$.i && (_p$.i = _$setProp(_el$14, "fg", _v$1, _p$.i));
+              _v$10 !== _p$.n && (_p$.n = _$setProp(_el$16, "fg", _v$10, _p$.n));
               return _p$;
             }, {
               e: undefined,
@@ -758,48 +773,48 @@ function FolderPickerDialog(props) {
               i: undefined,
               n: undefined
             });
-            return _el$0;
+            return _el$1;
           })()
         }));
-        _$effect((_$p) => _$setProp(_el$5, "maxHeight", listHeight(), _$p));
-        return _el$5;
+        _$effect((_$p) => _$setProp(_el$6, "maxHeight", listHeight(), _$p));
+        return _el$6;
       }
     }));
-    _$setProp(_el$6, "flexDirection", "row");
-    _$setProp(_el$6, "flexWrap", "wrap");
-    _$setProp(_el$6, "columnGap", 2);
-    _$setProp(_el$6, "rowGap", 1);
-    _$setProp(_el$6, "flexShrink", 0);
-    _$insert(_el$6, _$createComponent(For, {
+    _$setProp(_el$7, "flexDirection", "row");
+    _$setProp(_el$7, "flexWrap", "wrap");
+    _$setProp(_el$7, "columnGap", 2);
+    _$setProp(_el$7, "rowGap", 1);
+    _$setProp(_el$7, "flexShrink", 0);
+    _$insert(_el$7, _$createComponent(For, {
       each: FOOTER_ACTIONS,
       children: (action) => (() => {
-        var _el$16 = _$createElement("text"), _el$17 = _$createTextNode(` `), _el$18 = _$createElement("span");
-        _$insertNode(_el$16, _el$17);
-        _$insertNode(_el$16, _el$18);
-        _$setProp(_el$16, "wrapMode", "none");
-        _$setProp(_el$16, "flexShrink", 0);
-        _$insert(_el$16, () => action.title, _el$17);
-        _$insert(_el$18, () => keyFor(action));
+        var _el$17 = _$createElement("text"), _el$18 = _$createTextNode(` `), _el$19 = _$createElement("span");
+        _$insertNode(_el$17, _el$18);
+        _$insertNode(_el$17, _el$19);
+        _$setProp(_el$17, "wrapMode", "none");
+        _$setProp(_el$17, "flexShrink", 0);
+        _$insert(_el$17, () => action.title, _el$18);
+        _$insert(_el$19, () => keyFor(action));
         _$effect((_p$) => {
           var _v$11 = colors.base, _v$12 = {
             fg: colors.muted
           };
-          _v$11 !== _p$.e && (_p$.e = _$setProp(_el$16, "fg", _v$11, _p$.e));
-          _v$12 !== _p$.t && (_p$.t = _$setProp(_el$18, "style", _v$12, _p$.t));
+          _v$11 !== _p$.e && (_p$.e = _$setProp(_el$17, "fg", _v$11, _p$.e));
+          _v$12 !== _p$.t && (_p$.t = _$setProp(_el$19, "style", _v$12, _p$.t));
           return _p$;
         }, {
           e: undefined,
           t: undefined
         });
-        return _el$16;
+        return _el$17;
       })()
     }));
     _$effect((_p$) => {
       var _v$ = TextAttributes.BOLD, _v$2 = colors.base, _v$3 = untrack2(c.query), _v$4 = colors.muted;
       _v$ !== _p$.e && (_p$.e = _$setProp(_el$2, "attributes", _v$, _p$.e));
       _v$2 !== _p$.t && (_p$.t = _$setProp(_el$2, "fg", _v$2, _p$.t));
-      _v$3 !== _p$.a && (_p$.a = _$setProp(_el$3, "value", _v$3, _p$.a));
-      _v$4 !== _p$.o && (_p$.o = _$setProp(_el$3, "placeholderColor", _v$4, _p$.o));
+      _v$3 !== _p$.a && (_p$.a = _$setProp(_el$4, "value", _v$3, _p$.a));
+      _v$4 !== _p$.o && (_p$.o = _$setProp(_el$4, "placeholderColor", _v$4, _p$.o));
       return _p$;
     }, {
       e: undefined,
@@ -826,7 +841,7 @@ async function runFolderPicker(deps) {
   const sessions = Array.isArray(loaded?.sessions) ? loaded.sessions : [];
   const projects = Array.isArray(loaded?.projects) ? loaded.projects : [];
   const favorites = normalizeFavorites(deps.favorites?.());
-  if (!sessions.length && !projects.length && !favorites.length) {
+  if (!favorites.length && buildFolderIndex(sessions, projects).length === 0) {
     await dialog.alert({
       title: "Recent folders",
       message: "No recently opened folders were found on the connected server. Open a folder or start a session first."
@@ -838,6 +853,7 @@ async function runFolderPicker(deps) {
     projects,
     favorites: deps.favorites ?? (() => []),
     toggleFavorite: deps.toggleFavorite,
+    truncatedAt: loaded?.truncated === true ? sessions.length : undefined,
     current: deps.current,
     formatPath: deps.formatPath,
     now: deps.now,
@@ -925,7 +941,7 @@ function createFavoritesStore(storage) {
     initial: { folders: [] }
   });
   return {
-    favorites: () => favorites.folders,
+    favorites: () => favorites?.folders ?? [],
     toggleFavorite: async (directory) => {
       await setFavorites((draft) => {
         draft.folders = toggleFolderFavorite(draft.folders, directory);

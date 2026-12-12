@@ -10,6 +10,7 @@ function fakeController() {
     query: () => "",
     setQuery: value => void calls.push(`query:${value}`),
     titleLine: () => "",
+    notice: () => "",
     entries: () => [],
     rows: () => [],
     highlightedId: () => undefined,

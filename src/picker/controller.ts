@@ -10,7 +10,6 @@ import {
   type FolderEntry,
   type FolderRow,
   filterFolderEntries,
-  normalizeFavorites,
 } from "../core/index.ts"
 
 export type FolderPickerRequest = { readonly type: "switch"; readonly directory: string }
@@ -23,6 +22,8 @@ export type FolderPickerControllerOptions = {
   /** Reactive read of the durable favorites list (live-synced across TUIs). */
   readonly favorites: () => readonly string[]
   readonly toggleFavorite?: (directory: string) => void | Promise<void>
+  /** Number of sessions scanned when discovery hit its page cap; unset when complete. */
+  readonly truncatedAt?: number
   readonly formatPath?: (value: string) => string
   readonly current?: () => string | undefined
   readonly now?: () => number
@@ -34,6 +35,8 @@ export type FolderPickerController = {
   query(): string
   setQuery(value: string): void
   titleLine(): string
+  /** One-line notice under the title ("" when there is nothing to say). */
+  notice(): string
   entries(): readonly FolderEntry[]
   rows(): readonly FolderRow[]
   highlightedId(): string | undefined
@@ -159,18 +162,28 @@ export function createFolderPickerController(options: FolderPickerControllerOpti
         })
     }
 
+    // Both counts follow the search filter, so the title never reports more
+    // favorites than folders.
     function titleLine() {
-      const count = rows().length
-      const favoritesCount = normalizeFavorites(favorites()).length
+      const list = rows()
+      const count = list.length
+      const favoritesCount = list.filter(row => row.favorite).length
       return `Recent folders — ${count} folder${count === 1 ? "" : "s"}${
         favoritesCount ? ` · ${favoritesCount} favorite${favoritesCount === 1 ? "" : "s"}` : ""
       }`
     }
 
+    const truncatedAt = options.truncatedAt
+    const notice = () =>
+      typeof truncatedAt === "number"
+        ? `Only the newest ${truncatedAt} sessions were scanned; older folders may be missing.`
+        : ""
+
     return {
       query: () => query(),
       setQuery: (value: string) => setQuerySignal(String(value ?? "")),
       titleLine,
+      notice,
       entries,
       rows,
       highlightedId: () => highlight(),

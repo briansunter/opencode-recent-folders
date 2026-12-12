@@ -223,3 +223,28 @@ test("a live favorites change re-sorts the rows and the sections", () => {
     controller.dispose()
   }
 })
+
+test("the title's favorite count follows the search filter", () => {
+  const controller = makeController({ favorites: () => ["/code/app", "/code/docs"] })
+  try {
+    assert.equal(controller.titleLine(), "Recent folders — 3 folders · 2 favorites")
+    controller.setQuery("empty")
+    assert.equal(controller.titleLine(), "Recent folders — 1 folder")
+    controller.setQuery("docs")
+    assert.equal(controller.titleLine(), "Recent folders — 1 folder · 1 favorite")
+  } finally {
+    controller.dispose()
+  }
+})
+
+test("the notice reports a capped discovery and is empty otherwise", () => {
+  const capped = makeController({ truncatedAt: 1000 })
+  const complete = makeController()
+  try {
+    assert.equal(capped.notice(), "Only the newest 1000 sessions were scanned; older folders may be missing.")
+    assert.equal(complete.notice(), "")
+  } finally {
+    capped.dispose()
+    complete.dispose()
+  }
+})

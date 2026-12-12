@@ -43,7 +43,7 @@ export function fakeHost(init: FakeHostOptions = {}) {
   const seed = init.storage ?? {}
   const storage: RecentFoldersHost["storage"] = {
     store<Value extends object>(key: string, options: { readonly initial: Value }) {
-      const record = (seed[key] ?? options.initial) as Value
+      const record = (key in seed ? seed[key] : options.initial) as Value
       const write = async (mutation: (draft: Value) => void) => {
         mutation(record)
         writes.push({ key, value: structuredClone(record) })

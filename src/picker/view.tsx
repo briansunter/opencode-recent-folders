@@ -106,7 +106,7 @@ export function FolderPickerDialog(props: {
     if (row.sessionCount > 0) parts.push(`${row.sessionCount} session${row.sessionCount === 1 ? "" : "s"}`)
     if (row.lastTitle) parts.push(`last: ${singleLine(row.lastTitle, 56)}`)
     if (!parts.length) parts.push("no sessions yet")
-    if (row.projectName) parts.push(row.projectName)
+    if (row.projectName) parts.push(singleLine(row.projectName, 40))
     return parts.join(" · ")
   }
 
@@ -115,6 +115,9 @@ export function FolderPickerDialog(props: {
       <text attributes={TextAttributes.BOLD} fg={colors.base}>
         {c.titleLine()}
       </text>
+      <Show when={c.notice()}>
+        <text fg={colors.muted}>{c.notice()}</text>
+      </Show>
       <input
         ref={attachInput}
         value={untrack(c.query)}
