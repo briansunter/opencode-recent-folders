@@ -187,3 +187,30 @@ test("buildFolderIndex keeps the first project name when later entries have none
   )
   assert.equal(app?.projectName, "app")
 })
+
+test("a blank location.directory falls back to the legacy directory", () => {
+  assert.equal(sessionDirectory({ location: { directory: "  " }, directory: "/code/legacy" }), "/code/legacy")
+  assert.equal(sessionDirectory({ location: { directory: 42 }, directory: "/code/legacy" }), "/code/legacy")
+  assert.equal(sessionDirectory({ location: { directory: "/code/new" }, directory: "/code/legacy" }), "/code/new")
+})
+
+test("on equal activity the newer (first-listed) session keeps the title", () => {
+  const [folder] = buildFolderIndex(
+    [
+      { id: "new", directory: "/code/app", title: "Newest", time: { updated: 5 } },
+      { id: "old", directory: "/code/app", title: "Older", time: { updated: 5 } },
+      { id: "none-a", directory: "/code/other", title: "First" },
+      { id: "none-b", directory: "/code/other", title: "Second" },
+    ],
+    [],
+  )
+  assert.equal(folder?.lastTitle, "Newest")
+  const other = buildFolderIndex(
+    [
+      { id: "none-a", directory: "/code/other", title: "First" },
+      { id: "none-b", directory: "/code/other", title: "Second" },
+    ],
+    [],
+  )[0]
+  assert.equal(other?.lastTitle, "First")
+})

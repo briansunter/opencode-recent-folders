@@ -141,7 +141,7 @@ function lastActiveOf(session) {
   return latestTimestamp(field(session, "time"), ["viewed", "updated", "created"]);
 }
 function sessionDirectory(session) {
-  return trimmed(field(field(session, "location"), "directory") ?? field(session, "directory"));
+  return trimmed(field(field(session, "location"), "directory")) || trimmed(field(session, "directory"));
 }
 function projectDirectory(project) {
   const canonical = trimmed(field(project, "canonical"));
@@ -177,7 +177,7 @@ function buildFolderIndex(sessions, projects) {
     if (lastActive >= existing.lastActive)
       existing.lastActive = lastActive;
     const newestTitle = titleActivity.get(directory);
-    if (lastTitle && (newestTitle === undefined || lastActive >= newestTitle)) {
+    if (lastTitle && (newestTitle === undefined || lastActive > newestTitle)) {
       existing.lastTitle = lastTitle;
       titleActivity.set(directory, lastActive);
     }

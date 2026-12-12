@@ -38,9 +38,12 @@ export function lastActiveOf(session: unknown): number {
   return latestTimestamp(field(session, "time"), ["viewed", "updated", "created"])
 }
 
-/** The session's directory (location.directory, then the legacy directory). */
+/**
+ * The session's directory: location.directory, then the legacy directory
+ * when location.directory is missing, blank, or not a string.
+ */
 export function sessionDirectory(session: unknown): string {
-  return trimmed(field(field(session, "location"), "directory") ?? field(session, "directory"))
+  return trimmed(field(field(session, "location"), "directory")) || trimmed(field(session, "directory"))
 }
 
 // The synthetic global project ("/") is not a folder anyone can open; the
@@ -93,8 +96,10 @@ export function buildFolderIndex(
     }
     existing.sessionCount += 1
     if (lastActive >= existing.lastActive) existing.lastActive = lastActive
+    // Strictly newer only: sessions arrive newest first, so on a tie (or two
+    // missing timestamps) the session seen first keeps its title.
     const newestTitle = titleActivity.get(directory)
-    if (lastTitle && (newestTitle === undefined || lastActive >= newestTitle)) {
+    if (lastTitle && (newestTitle === undefined || lastActive > newestTitle)) {
       existing.lastTitle = lastTitle
       titleActivity.set(directory, lastActive)
     }
