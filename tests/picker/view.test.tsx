@@ -5,6 +5,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { RGBA } from "@opentui/core"
+import { MouseButtons } from "@opentui/core/testing"
 import { PICKER_COMMAND } from "../../src/ids.ts"
 import { waitFor } from "../helpers/async.ts"
 import { NOW } from "../helpers/fixtures.ts"
@@ -270,6 +271,55 @@ test("clicking a row switches to that folder", async () => {
     await waitFor(() => picker.switched.length === 1)
     assert.deepEqual(picker.switched, ["/code/docs"])
     assert.deepEqual(await picker.done, { status: "switched", directory: "/code/docs" })
+  } finally {
+    await picker.setup.dispose()
+  }
+})
+
+/** Screen position of a row's path text. */
+function rowPosition(frame: string, path: string): { x: number; y: number } {
+  const lines = frame.split("\n")
+  const y = lines.findIndex(line => line.includes(path))
+  assert.ok(y >= 0, `${path} is visible`)
+  return { x: (lines[y]?.indexOf(path) ?? 0) + 2, y }
+}
+
+test("right and middle clicks do not switch folders", async () => {
+  const picker = await startPicker()
+  try {
+    const { x, y } = rowPosition(picker.frame(), "/code/docs")
+    await picker.setup.mockMouse.click(x, y, MouseButtons.RIGHT)
+    await picker.setup.mockMouse.click(x, y, MouseButtons.MIDDLE)
+    await settle(10)
+    assert.deepEqual(picker.switched, [])
+    assert.equal(picker.driver.clearCount(), 0, "the picker stays open")
+  } finally {
+    picker.driver.closeShow()
+    await picker.done
+    await picker.setup.dispose()
+  }
+})
+
+test("releasing a drag over a folder does not switch to it", async () => {
+  const picker = await startPicker()
+  try {
+    const frame = picker.frame()
+    const docs = rowPosition(frame, "/code/docs")
+    const app = rowPosition(frame, "/code/app")
+    await picker.setup.mockMouse.drag(app.x, app.y, docs.x, docs.y)
+    await settle(10)
+    const lines = frame.split("\n")
+    const titleY = lines.findIndex(line => line.includes("Recent folders"))
+    await picker.setup.mockMouse.drag(4, titleY, docs.x, docs.y)
+    await settle(10)
+    await picker.setup.mockMouse.drag(docs.x, docs.y, docs.x + 6, docs.y)
+    await settle(10)
+    assert.deepEqual(picker.switched, [], "no drag ends in a switch")
+
+    await picker.setup.mockMouse.click(docs.x, docs.y)
+    await waitFor(() => picker.switched.length === 1)
+    assert.deepEqual(picker.switched, ["/code/docs"], "a plain left click still switches")
+    await picker.done
   } finally {
     await picker.setup.dispose()
   }

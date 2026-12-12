@@ -526,7 +526,7 @@ import { effect as _$effect } from "@opentui/solid";
 import { insert as _$insert } from "@opentui/solid";
 import { setProp as _$setProp } from "@opentui/solid";
 import { createElement as _$createElement } from "@opentui/solid";
-import { CliRenderEvents, TextAttributes } from "@opentui/core";
+import { CliRenderEvents, MouseButton, TextAttributes } from "@opentui/core";
 import { useRenderer, useTerminalDimensions } from "@opentui/solid";
 import { createEffect as createEffect2, createMemo as createMemo2, For, Show, untrack as untrack2 } from "solid-js";
 
@@ -679,6 +679,17 @@ function FolderPickerDialog(props) {
     c.entries();
     scheduleScroll();
   });
+  let pressedDirectory;
+  const onRowMouseDown = (directory, event) => {
+    pressedDirectory = event.button === MouseButton.LEFT ? directory : undefined;
+  };
+  const onRowMouseUp = (directory, event) => {
+    const pressed = pressedDirectory;
+    pressedDirectory = undefined;
+    if (event.button !== MouseButton.LEFT || pressed !== directory)
+      return;
+    c.activateAt(directory);
+  };
   const listHeight = createMemo2(() => {
     const lines = c.entries().length * 2 + 1;
     return Math.max(3, Math.min(lines, Math.floor(dimensions().height / 2) - 4));
@@ -773,9 +784,11 @@ function FolderPickerDialog(props) {
             _$insertNode(_el$1, _el$10);
             _$insertNode(_el$1, _el$15);
             _$setProp(_el$1, "flexDirection", "column");
-            _$setProp(_el$1, "onMouseUp", () => {
-              c.activateAt(entry.directory);
+            _$setProp(_el$1, "onMouseDown", (event) => onRowMouseDown(entry.directory, event));
+            _$setProp(_el$1, "onMouseDrag", () => {
+              pressedDirectory = undefined;
             });
+            _$setProp(_el$1, "onMouseUp", (event) => onRowMouseUp(entry.directory, event));
             _$insertNode(_el$10, _el$11);
             _$insertNode(_el$10, _el$12);
             _$insertNode(_el$10, _el$13);

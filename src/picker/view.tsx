@@ -9,7 +9,14 @@
 // the picker.
 
 import type { KeymapLayer } from "@opencode/plugin/tui/context"
-import { CliRenderEvents, type InputRenderable, type ScrollBoxRenderable, TextAttributes } from "@opentui/core"
+import {
+  CliRenderEvents,
+  type InputRenderable,
+  MouseButton,
+  type MouseEvent,
+  type ScrollBoxRenderable,
+  TextAttributes,
+} from "@opentui/core"
 import type { JSX } from "@opentui/solid"
 import { useRenderer, useTerminalDimensions } from "@opentui/solid"
 import { createEffect, createMemo, For, Show, untrack } from "solid-js"
@@ -88,6 +95,23 @@ export function FolderPickerDialog(props: {
     scheduleScroll()
   })
 
+  // A row switches on a plain left click only: the left button must go down
+  // and come back up on the same row with no drag in between. Right and
+  // middle clicks, and drags released over a row (from another row, the
+  // title, or a text selection), never switch folders. OpenTUI flags even a
+  // plain click's release as isDragging (the press captures the pointer), so
+  // drags are detected from onMouseDrag instead.
+  let pressedDirectory: string | undefined
+  const onRowMouseDown = (directory: string, event: MouseEvent) => {
+    pressedDirectory = event.button === MouseButton.LEFT ? directory : undefined
+  }
+  const onRowMouseUp = (directory: string, event: MouseEvent) => {
+    const pressed = pressedDirectory
+    pressedDirectory = undefined
+    if (event.button !== MouseButton.LEFT || pressed !== directory) return
+    c.activateAt(directory)
+  }
+
   const listHeight = createMemo(() => {
     const lines = c.entries().length * 2 + 1
     return Math.max(3, Math.min(lines, Math.floor(dimensions().height / 2) - 4))
@@ -147,9 +171,11 @@ export function FolderPickerDialog(props: {
                   // biome-ignore lint/a11y/noStaticElementInteractions: a TUI row is not a DOM element; clicking it is the interaction
                   <box
                     flexDirection="column"
-                    onMouseUp={() => {
-                      c.activateAt(entry.directory)
+                    onMouseDown={(event: MouseEvent) => onRowMouseDown(entry.directory, event)}
+                    onMouseDrag={() => {
+                      pressedDirectory = undefined
                     }}
+                    onMouseUp={(event: MouseEvent) => onRowMouseUp(entry.directory, event)}
                   >
                     <box flexDirection="row" gap={1}>
                       <text flexShrink={0} fg={entry.id === c.highlightedId() ? colors.accent : undefined}>
