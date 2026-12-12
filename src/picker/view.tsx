@@ -16,16 +16,7 @@ import { createEffect, createMemo, For, Show, untrack } from "solid-js"
 import { type FolderRow, singleLine } from "../core/index.ts"
 import { FOOTER_ACTIONS, folderPickerCommands } from "./commands.ts"
 import type { FolderPickerController } from "./controller.ts"
-
-function folderPalette(themeMode: string | undefined) {
-  const light = themeMode === "light"
-  return {
-    base: light ? "#1f2328" : "#e6edf3",
-    muted: light ? "#59636e" : "#8b949e",
-    accent: light ? "#0969da" : "#58a6ff",
-    check: light ? "#1a7f37" : "#3fb950",
-  }
-}
+import { folderPalette } from "./palette.ts"
 
 export function FolderPickerDialog(props: {
   readonly controller: FolderPickerController
@@ -33,9 +24,11 @@ export function FolderPickerDialog(props: {
   readonly layer: (factory: () => KeymapLayer) => void
   readonly shortcut?: (id: string) => readonly string[] | undefined
   readonly themeMode?: string
+  /** The host's resolved theme (context.theme); missing tokens fall back. */
+  readonly theme?: unknown
 }): JSX.Element {
   const c = props.controller
-  const colors = folderPalette(props.themeMode)
+  const colors = folderPalette(props.theme, props.themeMode)
   const renderer = useRenderer()
   const dimensions = useTerminalDimensions()
 

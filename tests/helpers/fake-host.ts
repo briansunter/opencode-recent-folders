@@ -13,6 +13,8 @@ export type FakeHostOptions = {
   readonly options?: Record<string, unknown>
   readonly location?: { directory: string } | undefined
   readonly themeMode?: "dark" | "light"
+  /** context.theme; read live, so tests can swap it between runs. */
+  readonly theme?: unknown
   /** Seed for storage.store(key, ...): storage key -> stored value. */
   readonly storage?: Record<string, unknown>
   readonly sessions?: readonly unknown[]
@@ -39,6 +41,7 @@ export function fakeHost(init: FakeHostOptions = {}) {
   const projectCalls = { sync: 0, list: 0 }
   const writes: StorageWrite[] = []
   let location: { directory: string } | undefined = init.location ?? { directory: "/code/app" }
+  let theme: unknown = init.theme
 
   const seed = init.storage ?? {}
   const storage: RecentFoldersHost["storage"] = {
@@ -58,6 +61,9 @@ export function fakeHost(init: FakeHostOptions = {}) {
       return location
     },
     themeMode: init.themeMode ?? "dark",
+    get theme() {
+      return theme as RecentFoldersHost["theme"]
+    },
     storage,
     keymap: {
       layer: factory => {
@@ -103,6 +109,9 @@ export function fakeHost(init: FakeHostOptions = {}) {
     sessionCalls,
     projectCalls,
     writes,
+    setTheme: (value: unknown) => {
+      theme = value
+    },
     setLocation: (directory: string | undefined) => {
       location = directory === undefined ? undefined : { directory }
     },

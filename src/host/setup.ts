@@ -18,18 +18,19 @@ import { createFolderSwitcher } from "./switch-folder.ts"
  * satisfies it, so the compiler checks the entry wiring in tui.tsx, while
  * tests build the same shape from plain fakes.
  */
-export type RecentFoldersHost = Pick<Context, "options" | "location" | "themeMode"> & {
-  readonly storage: Pick<Context["storage"], "store">
-  readonly keymap: Pick<Context["keymap"], "layer" | "shortcuts">
-  readonly ui: {
-    readonly dialog: Pick<Context["ui"]["dialog"], "show" | "set" | "clear" | "alert">
-    readonly toast: Pick<Context["ui"]["toast"], "show">
-    readonly router: Pick<Context["ui"]["router"], "navigate">
-    readonly format: Pick<Context["ui"]["format"], "path">
+export type RecentFoldersHost = Pick<Context, "options" | "location" | "themeMode"> &
+  Partial<Pick<Context, "theme">> & {
+    readonly storage: Pick<Context["storage"], "store">
+    readonly keymap: Pick<Context["keymap"], "layer" | "shortcuts">
+    readonly ui: {
+      readonly dialog: Pick<Context["ui"]["dialog"], "show" | "set" | "clear" | "alert">
+      readonly toast: Pick<Context["ui"]["toast"], "show">
+      readonly router: Pick<Context["ui"]["router"], "navigate">
+      readonly format: Pick<Context["ui"]["format"], "path">
+    }
+    readonly client: { readonly session: Pick<Context["client"]["session"], "list"> }
+    readonly data: { readonly project: Pick<Context["data"]["project"], "sync" | "list"> }
   }
-  readonly client: { readonly session: Pick<Context["client"]["session"], "list"> }
-  readonly data: { readonly project: Pick<Context["data"]["project"], "sync" | "list"> }
-}
 
 export function setupRecentFolders(host: RecentFoldersHost): void {
   const favorites = createFavoritesStore(host.storage)
@@ -49,6 +50,7 @@ export function setupRecentFolders(host: RecentFoldersHost): void {
       layer,
       shortcut,
       themeMode: host.themeMode,
+      theme: () => host.theme,
       loadFolders: () =>
         loadFolders({
           listSessions: (input, requestOptions) => host.client.session.list(input, requestOptions),

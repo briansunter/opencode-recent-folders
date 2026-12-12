@@ -3,6 +3,7 @@
 // commands the host would — from the command palette down to navigation.
 import assert from "node:assert/strict"
 import test from "node:test"
+import { RGBA } from "@opentui/core"
 import { FolderLocation } from "../../src/core/index.ts"
 import { DEFAULT_FOLDERS_BIND } from "../../src/host/options.ts"
 import { setupRecentFolders } from "../../src/host/setup.ts"
@@ -90,6 +91,25 @@ test("the picker marks the live location and formats paths", async () => {
     assert.match(frame, /app/)
     const docsLine = frame.split("\n").find(line => line.includes("docs"))
     assert.ok(docsLine?.includes("●"), "the current folder is marked")
+  } finally {
+    fake.dialog.closeShow()
+    await tick()
+    await mounted.setup.dispose()
+  }
+})
+
+test("the picker reads the host theme each time it opens", async () => {
+  const { fake, command } = startHost()
+  fake.setTheme({ text: { base: RGBA.fromInts(0x12, 0x34, 0x56) } })
+  command.run?.()
+  await waitFor(() => fake.dialog.shows.length === 1)
+  const mounted = await mountLatestDialog(fake.dialog)
+  try {
+    const title = mounted.setup
+      .captureSpans()
+      .lines.flatMap(line => line.spans)
+      .find(span => span.text.includes("Recent folders"))
+    assert.ok(title?.fg.equals(RGBA.fromHex("#123456")), "the title follows context.theme.text.base")
   } finally {
     fake.dialog.closeShow()
     await tick()

@@ -18,6 +18,8 @@ export type FolderPickerDeps = {
   readonly layer: (factory: () => KeymapLayer) => void
   readonly shortcut?: (id: string) => readonly string[] | undefined
   readonly themeMode?: string
+  /** Live read of the host's resolved theme; read each time the dialog mounts. */
+  readonly theme?: () => unknown
   readonly loadFolders: () => Promise<{ sessions?: unknown; projects?: unknown; truncated?: unknown }>
   readonly favorites?: () => readonly string[]
   readonly toggleFavorite?: (directory: string) => void | Promise<void>
@@ -95,6 +97,7 @@ export async function runFolderPicker(deps: FolderPickerDeps): Promise<FolderPic
           layer,
           shortcut: deps.shortcut,
           themeMode: deps.themeMode,
+          theme: deps.theme?.(),
         }),
       () => settleClosed?.({ type: "closed" }),
     )

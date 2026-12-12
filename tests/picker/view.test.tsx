@@ -302,6 +302,33 @@ for (const palette of paletteCases) {
   })
 }
 
+test("the host theme's tokens color the dialog", async () => {
+  const picker = await startPicker({
+    themeMode: "dark",
+    theme: () => ({
+      text: {
+        base: RGBA.fromInts(0x10, 0x20, 0x30),
+        muted: RGBA.fromInts(0x40, 0x50, 0x60),
+        feedback: { success: { base: RGBA.fromInts(0x01, 0x99, 0x02) } },
+      },
+      markdown: { link: RGBA.fromInts(0xaa, 0xbb, 0xcc) },
+    }),
+  })
+  try {
+    const spans = picker.setup.captureSpans().lines.flatMap(line => line.spans)
+    const title = spans.find(span => span.text.includes("Recent folders"))
+    assert.ok(title?.fg.equals(RGBA.fromHex("#102030")), "the title uses text.base")
+    const header = spans.find(span => span.text.includes("Today"))
+    assert.ok(header?.fg.equals(RGBA.fromHex("#aabbcc")), "section headers use the theme's link accent")
+    const marker = spans.find(span => span.text.trim() === "●")
+    assert.ok(marker?.fg.equals(RGBA.fromHex("#019902")), "the current marker uses the success color")
+  } finally {
+    picker.driver.closeShow()
+    await picker.done
+    await picker.setup.dispose()
+  }
+})
+
 test("without a theme mode the dialog uses the dark palette", async () => {
   const picker = await startPicker()
   try {

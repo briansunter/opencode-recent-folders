@@ -574,19 +574,61 @@ var FOOTER_ACTIONS = [
   { id: PICKER_COMMAND.back, bind: "escape", title: "close" }
 ];
 
-// src/picker/view.tsx
-function folderPalette(themeMode) {
-  const light = themeMode === "light";
+// src/picker/palette.ts
+import { RGBA, rgbToHex } from "@opentui/core";
+var DARK = { base: "#e6edf3", muted: "#8b949e", accent: "#58a6ff", check: "#3fb950" };
+var LIGHT = { base: "#1f2328", muted: "#59636e", accent: "#0969da", check: "#1a7f37" };
+function fallbackPalette(themeMode) {
+  return themeMode === "light" ? LIGHT : DARK;
+}
+function isRgbaLike(value) {
+  return value instanceof RGBA || typeof value === "object" && value !== null && typeof value.toInts === "function";
+}
+function asColor(value) {
+  if (typeof value === "string")
+    return value.trim();
+  if (!isRgbaLike(value))
+    return "";
+  try {
+    return rgbToHex(value);
+  } catch {
+    return "";
+  }
+}
+function at(value, path) {
+  let current = value;
+  for (const key of path) {
+    if (typeof current !== "object" || current === null)
+      return;
+    current = current[key];
+  }
+  return current;
+}
+function pick(theme, paths, fallback) {
+  for (const path of paths) {
+    const color = asColor(at(theme, path));
+    if (color)
+      return color;
+  }
+  return fallback;
+}
+function folderPalette(theme, themeMode) {
+  const fallback = fallbackPalette(themeMode);
   return {
-    base: light ? "#1f2328" : "#e6edf3",
-    muted: light ? "#59636e" : "#8b949e",
-    accent: light ? "#0969da" : "#58a6ff",
-    check: light ? "#1a7f37" : "#3fb950"
+    base: pick(theme, [["text", "base"]], fallback.base),
+    muted: pick(theme, [["text", "muted"]], fallback.muted),
+    accent: pick(theme, [
+      ["markdown", "link"],
+      ["accent", "base"]
+    ], fallback.accent),
+    check: pick(theme, [["text", "feedback", "success", "base"]], fallback.check)
   };
 }
+
+// src/picker/view.tsx
 function FolderPickerDialog(props) {
   const c = props.controller;
-  const colors = folderPalette(props.themeMode);
+  const colors = folderPalette(props.theme, props.themeMode);
   const renderer = useRenderer();
   const dimensions = useTerminalDimensions();
   props.layer(() => ({
@@ -876,7 +918,8 @@ async function runFolderPicker(deps) {
       controller,
       layer,
       shortcut: deps.shortcut,
-      themeMode: deps.themeMode
+      themeMode: deps.themeMode,
+      theme: deps.theme?.()
     }), () => settleClosed?.({ type: "closed" }));
     dialog.set?.({ size: "large" });
     const outcome = await Promise.race([closed, controller.takeRequest()]);
@@ -1005,6 +1048,7 @@ function setupRecentFolders(host) {
     layer,
     shortcut,
     themeMode: host.themeMode,
+    theme: () => host.theme,
     loadFolders: () => loadFolders({
       listSessions: (input, requestOptions) => host.client.session.list(input, requestOptions),
       projectSync: () => host.data.project.sync(),
