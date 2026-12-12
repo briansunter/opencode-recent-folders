@@ -10,9 +10,13 @@ import { Plugin } from "@opencode/plugin/tui"
 import { setupRecentFolders } from "./src/host/setup.ts"
 import { TUI_PLUGIN_ID } from "./src/ids.ts"
 
-export default Plugin.define({
+// Named for the same reason as index.ts: keeps dist/ independent of the
+// checkout directory name.
+const recentFoldersTui = Plugin.define({
   id: TUI_PLUGIN_ID,
   setup(context) {
     setupRecentFolders(context)
   },
 })
+
+export { recentFoldersTui as default }

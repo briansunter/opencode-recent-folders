@@ -20,10 +20,10 @@ var PICKER_COMMAND = {
 };
 
 // index.ts
-var opencode_recent_folders_default = Plugin.define({
+var recentFoldersServer = Plugin.define({
   id: SERVER_PLUGIN_ID,
   setup() {}
 });
 export {
-  opencode_recent_folders_default as default
+  recentFoldersServer as default
 };

@@ -52,3 +52,12 @@ test("the tui entry keeps its id and registers the open command", async () => {
   assert.equal(fake.layers.length, 1)
   assert.equal(fake.layers[0]?.commands?.[0]?.id, "local.recent-folders.open")
 })
+
+test("the compiled entries do not depend on the checkout directory name", () => {
+  // Bun names an anonymous default export after the directory it builds in;
+  // that made dist/ differ between clones and worktrees.
+  for (const name of ["index.js", "tui.js"]) {
+    const source = readFileSync(new URL(`dist/${name}`, packageRoot), "utf8")
+    assert.doesNotMatch(source, /\b\w+_default\b/, `${name} has no directory-derived identifier`)
+  }
+})

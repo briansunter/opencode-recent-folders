@@ -988,12 +988,12 @@ function setupRecentFolders(host) {
 }
 
 // tui.tsx
-var tui_default = Plugin.define({
+var recentFoldersTui = Plugin.define({
   id: TUI_PLUGIN_ID,
   setup(context) {
     setupRecentFolders(context);
   }
 });
 export {
-  tui_default as default
+  recentFoldersTui as default
 };

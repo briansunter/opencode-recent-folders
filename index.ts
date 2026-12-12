@@ -9,9 +9,15 @@
 import { Plugin } from "@opencode/plugin"
 import { SERVER_PLUGIN_ID } from "./src/ids.ts"
 
-export default Plugin.define({
+// Exported as `{ name as default }`, never `export default <expr>`: Bun names
+// the synthesized default binding after the checkout directory, so dist/ would
+// differ between clones and `bun run bundle:check` would fail anywhere but a
+// directory named opencode-recent-folders.
+const recentFoldersServer = Plugin.define({
   id: SERVER_PLUGIN_ID,
   setup() {
     // Nothing to do server-side.
   },
 })
+
+export { recentFoldersServer as default }
