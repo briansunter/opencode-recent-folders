@@ -9,6 +9,7 @@
 - **★ Favorites** pinned at the top — press `ctrl+f` on any folder to pin or unpin it;
 - **Today**, **Yesterday**, then one section per day ("Wed, Oct 14"), newest activity first;
 - the folder you are in right now is marked `●`;
+- colors follow your OpenCode theme (with a built-in light/dark palette as the fallback);
 - **Enter** switches OpenCode to the highlighted folder: the TUI navigates home to it and
   syncs the location with the server, exactly like the built-in open menu — ready for a new
   session in that directory.
@@ -17,7 +18,7 @@ Uses documented OpenCode **2.0** plugin APIs: a TUI keymap command, the custom-J
 `ui.dialog.show` surface, durable plugin storage, `client.session.list` cursor pagination,
 the TUI data caches, and `ui.router.navigate` (with the home route's `location` field, which the
 host accepts but does not document; see [How it works](#how-it-works)). No V1 hooks, legacy SDK, filesystem IPC, or
-extra credentials. Tested with OpenCode **2.0.30**.
+extra credentials. Tested with OpenCode **2.3.2**.
 
 ## Install
 
@@ -26,7 +27,7 @@ opencode plugin add github:briansunter/opencode-recent-folders
 opencode reload
 ```
 
-Requires **OpenCode 2.0**, not V1. Check with `opencode --version`. There is nothing to add to
+Requires **OpenCode 2** (tested with 2.3.2; the package declares OpenTUI 0.8+ as its peer), not V1. Check with `opencode --version`. There is nothing to add to
 `cli.json` and no dependencies to install by hand: the package ships precompiled entrypoints (a
 no-op server plugin and the TUI plugin), and OpenCode provides the Solid/OpenTUI runtime. The
 install needs no build step.
@@ -57,7 +58,7 @@ In an OpenCode TUI, press **`<leader>f`** (default leader is `ctrl+x`, so `ctrl+
 | `up` / `down` | Move the highlight (headers are skipped; the list wraps) |
 | `pageup` / `pagedown` | Move ten rows at a time |
 | `home` / `end` | First / last folder |
-| `enter` | Switch OpenCode to the highlighted folder |
+| `enter` / left click | Switch OpenCode to the highlighted (or clicked) folder. Right/middle clicks and drags never switch |
 | `ctrl+f` | Pin or unpin the highlighted folder as a favorite |
 | `escape` | Close without switching |
 
@@ -125,7 +126,7 @@ bun install        # dev-only dependencies (plugin types, OpenTUI peers, Biome)
 bun run check      # typecheck + lint + bundle staleness + tests — the CI gate
 bun run bundle     # rebuild dist/ after changing src/ or an entry
 bun test           # tests only (bunfig.toml preloads the Solid JSX transform)
-bun run typecheck  # tsc --noEmit against the @opencode/plugin 2.0.30 types
+bun run typecheck  # tsc --noEmit against the @opencode/plugin 2.3.2 types
 bun run lint       # Biome lint + format check
 bun run lint:fix   # apply the Biome fixes
 ```
@@ -136,6 +137,12 @@ be committed. Never name a package script `build`, `prepare`, `install`, `postin
 `prepack`: pacote runs `npm install` inside the clone for those when installing a git
 dependency, and OpenCode 2.3.x's bundled npm fails that step. That is why the script is
 `bundle` and the compiled output is committed.
+
+### Releasing
+
+Bump `version` in package.json, run `bun run check`, commit (with the rebuilt `dist/`), push
+master, then tag and publish: `git tag vX.Y.Z && git push origin vX.Y.Z && gh release create vX.Y.Z --notes "…"`.
+GitHub installs track master, so the tag marks a release without changing the install path.
 
 ### How it works
 
