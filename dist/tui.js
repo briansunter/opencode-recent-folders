@@ -602,17 +602,21 @@ function FolderPickerDialog(props) {
   function followHighlight() {
     if (!scroll || scroll.isDestroyed)
       return;
-    const position = c.entries().findIndex((entry) => entry.kind === "row" && entry.id === c.highlightedId());
+    const entries = c.entries();
+    const position = entries.findIndex((entry) => entry.kind === "row" && entry.id === c.highlightedId());
     if (position < 0)
       return;
-    const target = scroll.getChildren()[position];
+    const children = scroll.getChildren();
+    const target = children[position];
     if (!target)
       return;
-    const y = target.y - scroll.y;
-    if (y >= scroll.height)
-      scroll.scrollBy(y - scroll.height + 1);
-    else if (y < 0)
-      scroll.scrollBy(y);
+    const header = entries[position - 1]?.kind === "header" ? children[position - 1] : undefined;
+    const top = (header ?? target).y - scroll.y;
+    const bottom = target.y + target.height - scroll.y;
+    if (bottom > scroll.height)
+      scroll.scrollBy(bottom - scroll.height);
+    else if (top < 0)
+      scroll.scrollBy(top);
   }
   function scheduleScroll() {
     if (scrollScheduled)

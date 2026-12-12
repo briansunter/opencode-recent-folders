@@ -338,6 +338,24 @@ test("a short terminal scrolls the highlight into view and back", async () => {
   }
 })
 
+test("scrolling keeps the highlighted row's metadata line and its section header visible", async () => {
+  const picker = await startPicker({}, { width: 70, height: 20 })
+  try {
+    picker.runBind("end")
+    const after = await picker.setup.waitForFrame(frame => frame.includes("/code/empty"))
+    assert.match(after, /no sessions yet · empty project/, "the second line of the last row is not clipped")
+
+    picker.runBind("home")
+    const back = await picker.setup.waitForFrame(frame => frame.includes("/code/app"))
+    assert.match(back, /Today \(1\)/, "the first row's section header scrolls back into view")
+    assert.match(back, /1 session · last: Fix login bug/)
+  } finally {
+    picker.driver.closeShow()
+    await picker.done
+    await picker.setup.dispose()
+  }
+})
+
 test("a server with only the synthetic global project shows the empty state", async () => {
   const picker = await startPicker({
     loadFolders: async () => ({ sessions: [], projects: [{ canonical: "/", name: "global" }] }),
