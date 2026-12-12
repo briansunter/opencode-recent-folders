@@ -25,7 +25,8 @@ async function discoverSessions({
     const input = { limit: pageSize, order: "desc" };
     if (cursor !== undefined)
       input.cursor = cursor;
-    const page = await list(input, { signal });
+    signal?.throwIfAborted();
+    const page = await untilAborted(list(input, { signal }), signal);
     pages += 1;
     const data = Array.isArray(page?.data) ? page.data : [];
     for (const session of data) {
@@ -46,6 +47,29 @@ async function discoverSessions({
     more = true;
   }
   return { sessions, pages, truncated: more };
+}
+function untilAborted(promise, signal) {
+  const settled = Promise.resolve(promise);
+  if (!signal)
+    return settled;
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      settled.catch(() => {});
+      reject(signal.reason);
+    };
+    if (signal.aborted) {
+      onAbort();
+      return;
+    }
+    signal.addEventListener("abort", onAbort, { once: true });
+    settled.then((value) => {
+      signal.removeEventListener("abort", onAbort);
+      resolve(value);
+    }, (error) => {
+      signal.removeEventListener("abort", onAbort);
+      reject(error);
+    });
+  });
 }
 // src/core/errors.ts
 function stringField(value, key) {
@@ -908,19 +932,23 @@ function createFavoritesStore(storage) {
 
 // src/host/load-folders.ts
 var FOLDER_DISCOVERY_TIMEOUT_MS = 15000;
-async function loadFolders(sources) {
-  const discovery = await discoverSessions({
-    list: (input, requestOptions) => sources.listSessions(input, requestOptions),
-    signal: AbortSignal.timeout(FOLDER_DISCOVERY_TIMEOUT_MS)
-  });
-  let projects = [];
+async function loadFolders(sources, { timeoutMs = FOLDER_DISCOVERY_TIMEOUT_MS } = {}) {
+  const deadline = new AbortController;
+  const timer = setTimeout(() => {
+    deadline.abort(new Error(`The server did not answer within ${Math.round(timeoutMs / 1000)}s.`));
+  }, timeoutMs);
   try {
-    await sources.projectSync();
-    projects = sources.projectList() ?? [];
-  } catch {
-    projects = sources.projectList() ?? [];
+    const projectSync = untilAborted(Promise.resolve().then(() => sources.projectSync()), deadline.signal).catch(() => {});
+    const discovery = await discoverSessions({
+      list: (input, requestOptions) => sources.listSessions(input, requestOptions),
+      signal: deadline.signal
+    });
+    await projectSync;
+    const projects = sources.projectList() ?? [];
+    return { sessions: discovery.sessions, projects: [...projects], truncated: discovery.truncated };
+  } finally {
+    clearTimeout(timer);
   }
-  return { sessions: discovery.sessions, projects: [...projects] };
 }
 
 // src/host/options.ts

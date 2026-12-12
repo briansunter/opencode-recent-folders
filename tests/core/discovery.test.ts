@@ -6,6 +6,7 @@ import {
   type DiscoverSessionsOptions,
   discoverSessions,
   type SessionListFn,
+  untilAborted,
 } from "../../src/core/discovery.ts"
 import { discovered } from "../helpers/fixtures.ts"
 
@@ -144,4 +145,36 @@ test("discovery rejects page failures instead of returning a partial list", asyn
   await assert.rejects(() => discoverSessions({} as unknown as DiscoverSessionsOptions), /required/)
   await assert.rejects(() => discoverSessions({ list: async () => listed([]), maxPages: 0 }), /positive integers/)
   await assert.rejects(() => discoverSessions({ list: async () => listed([]), pageSize: 1.5 }), /positive integers/)
+})
+
+test("discovery rejects on abort even when the list ignores the signal", async () => {
+  const controller = new AbortController()
+  const pending = discoverSessions({ list: (() => new Promise(() => {})) as never, signal: controller.signal })
+  controller.abort(new Error("deadline"))
+  await assert.rejects(pending, /deadline/)
+})
+
+test("an already-aborted signal rejects before any request", async () => {
+  let calls = 0
+  const list = (async () => {
+    calls += 1
+    return { data: [], cursor: {} }
+  }) as never
+  await assert.rejects(discoverSessions({ list, signal: AbortSignal.abort(new Error("gone")) }), /gone/)
+  assert.equal(calls, 0)
+})
+
+test("untilAborted passes values and errors through and swallows late rejections", async () => {
+  const controller = new AbortController()
+  assert.equal(await untilAborted(Promise.resolve(1), controller.signal), 1)
+  await assert.rejects(untilAborted(Promise.reject(new Error("boom")), controller.signal), /boom/)
+  let rejectLate: (error: Error) => void = () => {}
+  const late = new Promise<never>((_, reject) => {
+    rejectLate = reject
+  })
+  const racing = untilAborted(late, controller.signal)
+  controller.abort(new Error("stop"))
+  await assert.rejects(racing, /stop/)
+  rejectLate(new Error("late")) // must not become an unhandled rejection
+  await new Promise(resolve => setTimeout(resolve, 5))
 })

@@ -46,7 +46,7 @@ test("a failed project sync falls back to the cached projects", async () => {
 
 test("a missing project cache becomes an empty list", async () => {
   const result = await loadFolders(sources({ projectList: () => undefined }))
-  assert.deepEqual(result, { sessions: [], projects: [] })
+  assert.deepEqual(result, { sessions: [], projects: [], truncated: false })
 })
 
 test("session failures propagate instead of degrading to a partial list", async () => {
@@ -60,5 +60,71 @@ test("session failures propagate instead of degrading to a partial list", async 
       }),
     /server down/,
   )
-  assert.equal(fake.projectCalls.sync, 0, "projects are not consulted when discovery failed")
+  assert.equal(fake.projectCalls.list, 0, "no partial project list is returned when discovery failed")
+})
+
+test("a session list that ignores the abort signal still times out", async () => {
+  const started = Date.now()
+  await assert.rejects(
+    () =>
+      loadFolders(
+        sources({
+          // Never settles and never looks at the signal.
+          listSessions: (() => new Promise(() => {})) as never,
+        }),
+        { timeoutMs: 20 },
+      ),
+    /did not answer within/,
+  )
+  assert.ok(Date.now() - started < 2_000, "the deadline, not the hung request, ends the load")
+})
+
+test("a hung project sync falls back to the cached projects at the deadline", async () => {
+  const result = await loadFolders(
+    sources({
+      listSessions: async () => ({ data: [session("a", "/code/app", { updated: NOW })], cursor: {} }) as never,
+      projectSync: () => new Promise(() => {}),
+      projectList: () => [{ canonical: "/code/cached" }],
+    }),
+    { timeoutMs: 20 },
+  )
+  assert.equal(result.sessions.length, 1)
+  assert.deepEqual(result.projects, [{ canonical: "/code/cached" }])
+})
+
+test("the project sync runs alongside session discovery", async () => {
+  const order: string[] = []
+  let releaseList: () => void = () => {}
+  const listed = new Promise<void>(resolve => {
+    releaseList = resolve
+  })
+  const loading = loadFolders(
+    sources({
+      listSessions: (async () => {
+        order.push("list")
+        await listed
+        return { data: [], cursor: {} }
+      }) as never,
+      projectSync: async () => {
+        order.push("sync")
+        releaseList()
+      },
+    }),
+  )
+  assert.deepEqual(await loading, { sessions: [], projects: [], truncated: false })
+  assert.deepEqual(order.sort(), ["list", "sync"], "the sync started before the first page finished")
+})
+
+test("a capped discovery reports truncation", async () => {
+  let page = 0
+  const result = await loadFolders(
+    sources({
+      listSessions: (async () => {
+        page += 1
+        return { data: [session(`s${page}`, `/code/${page}`, { updated: NOW - page })], cursor: { next: `c${page}` } }
+      }) as never,
+    }),
+  )
+  assert.equal(result.truncated, true)
+  assert.equal(result.sessions.length, 10)
 })

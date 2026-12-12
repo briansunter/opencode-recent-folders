@@ -1,4 +1,4 @@
-import { discoverSessions, type SessionListFn } from "../core/index.ts"
+import { discoverSessions, type SessionListFn, untilAborted } from "../core/index.ts"
 
 /** A hung server must not wedge the command (and its busy guard) forever. */
 export const FOLDER_DISCOVERY_TIMEOUT_MS = 15_000
@@ -10,26 +10,48 @@ export type FolderSources = {
   readonly projectList: () => readonly unknown[] | undefined
 }
 
+export type LoadedFolders = {
+  sessions: unknown[]
+  projects: unknown[]
+  /** True when discovery hit its page cap and older sessions were left out. */
+  truncated: boolean
+}
+
 /**
  * Global session discovery plus the project cache. The TUI's own session
  * cache only holds sessions this instance has loaded, so a fresh directory
  * would list nothing; ask the server instead. Projects add directories that
- * were opened without a session. A failed project sync degrades to whatever
- * the cache already holds: the session list is the primary source, and a
- * partial picker still works. Session page failures do not degrade — the
- * caller reports them instead of showing a partial list as complete.
+ * were opened without a session. A failed or slow project sync degrades to
+ * whatever the cache already holds: the session list is the primary source,
+ * and a partial picker still works. Session page failures do not degrade —
+ * the caller reports them instead of showing a partial list as complete.
+ *
+ * The whole load shares one deadline (`timeoutMs`, 15s by default): the
+ * project sync runs alongside discovery, and neither a hung page request nor a
+ * hung sync can keep the picker (and its busy guard) waiting past it.
  */
-export async function loadFolders(sources: FolderSources): Promise<{ sessions: unknown[]; projects: unknown[] }> {
-  const discovery = await discoverSessions({
-    list: (input, requestOptions) => sources.listSessions(input, requestOptions),
-    signal: AbortSignal.timeout(FOLDER_DISCOVERY_TIMEOUT_MS),
-  })
-  let projects: readonly unknown[] = []
+export async function loadFolders(
+  sources: FolderSources,
+  { timeoutMs = FOLDER_DISCOVERY_TIMEOUT_MS }: { readonly timeoutMs?: number } = {},
+): Promise<LoadedFolders> {
+  const deadline = new AbortController()
+  const timer = setTimeout(() => {
+    deadline.abort(new Error(`The server did not answer within ${Math.round(timeoutMs / 1000)}s.`))
+  }, timeoutMs)
   try {
-    await sources.projectSync()
-    projects = sources.projectList() ?? []
-  } catch {
-    projects = sources.projectList() ?? []
+    // Never rejects: a failed or timed-out sync falls back to the cache.
+    const projectSync = untilAborted(
+      Promise.resolve().then(() => sources.projectSync()),
+      deadline.signal,
+    ).catch(() => {})
+    const discovery = await discoverSessions({
+      list: (input, requestOptions) => sources.listSessions(input, requestOptions),
+      signal: deadline.signal,
+    })
+    await projectSync
+    const projects = sources.projectList() ?? []
+    return { sessions: discovery.sessions, projects: [...projects], truncated: discovery.truncated }
+  } finally {
+    clearTimeout(timer)
   }
-  return { sessions: discovery.sessions, projects: [...projects] }
 }

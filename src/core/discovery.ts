@@ -22,7 +22,10 @@ export type DiscoverSessionsOptions = {
   readonly list: SessionListFn
   readonly pageSize?: number
   readonly maxPages?: number
-  /** Aborts in-flight page requests; discovery rejects instead of truncating. */
+  /**
+   * Aborts in-flight page requests; discovery rejects instead of truncating.
+   * Discovery rejects as soon as the signal aborts, even if `list` ignores it.
+   */
   readonly signal?: AbortSignal
 }
 
@@ -58,7 +61,8 @@ export async function discoverSessions({
     if (cursor !== undefined) input.cursor = cursor
     // Page failures reject: callers must report them instead of silently
     // showing a partial list as if it were complete.
-    const page = await list(input, { signal })
+    signal?.throwIfAborted()
+    const page = await untilAborted(list(input, { signal }), signal)
     pages += 1
     const data: readonly unknown[] = Array.isArray(page?.data) ? page.data : []
     for (const session of data) {
@@ -77,4 +81,36 @@ export async function discoverSessions({
     more = true
   }
   return { sessions, pages, truncated: more }
+}
+
+/**
+ * Settles with `promise`, or rejects with the abort reason as soon as
+ * `signal` aborts — whichever comes first. A client that ignores the signal
+ * therefore cannot hang the caller. A late rejection of the abandoned promise
+ * is swallowed so it never surfaces as an unhandled rejection.
+ */
+export function untilAborted<T>(promise: PromiseLike<T> | T, signal: AbortSignal | undefined): Promise<T> {
+  const settled = Promise.resolve(promise)
+  if (!signal) return settled
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => {
+      settled.catch(() => {})
+      reject(signal.reason)
+    }
+    if (signal.aborted) {
+      onAbort()
+      return
+    }
+    signal.addEventListener("abort", onAbort, { once: true })
+    settled.then(
+      value => {
+        signal.removeEventListener("abort", onAbort)
+        resolve(value)
+      },
+      error => {
+        signal.removeEventListener("abort", onAbort)
+        reject(error)
+      },
+    )
+  })
 }

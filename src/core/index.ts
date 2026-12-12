@@ -8,6 +8,7 @@ export {
   type DiscoveryResult,
   discoverSessions,
   type SessionListFn,
+  untilAborted,
 } from "./discovery.ts"
 export { errorMessage } from "./errors.ts"
 export { isFavorite, normalizeFavorites, toggleFolderFavorite } from "./favorites.ts"
