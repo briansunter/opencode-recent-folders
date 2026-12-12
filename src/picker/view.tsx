@@ -105,10 +105,17 @@ export function FolderPickerDialog(props: {
   const onRowMouseDown = (directory: string, event: MouseEvent) => {
     pressedDirectory = event.button === MouseButton.LEFT ? directory : undefined
   }
+  // Any release or drag anywhere in the dialog disarms the press: a press on a
+  // row's selectable text starts a text selection without pointer capture, so
+  // its release can land off the rows, where no row handler would see it.
+  // (Row handlers run first; the dialog's run as the events bubble up.)
+  const disarmPress = () => {
+    pressedDirectory = undefined
+  }
   const onRowMouseUp = (directory: string, event: MouseEvent) => {
     const pressed = pressedDirectory
     pressedDirectory = undefined
-    if (event.button !== MouseButton.LEFT || pressed !== directory) return
+    if (event.button !== MouseButton.LEFT || event.modifiers?.ctrl || pressed !== directory) return
     c.activateAt(directory)
   }
 
@@ -130,7 +137,16 @@ export function FolderPickerDialog(props: {
   }
 
   return (
-    <box flexDirection="column" gap={1} paddingBottom={1} paddingLeft={3} paddingRight={3}>
+    // biome-ignore lint/a11y/noStaticElementInteractions: TUI box, not a DOM element; it only disarms row clicks
+    <box
+      flexDirection="column"
+      gap={1}
+      paddingBottom={1}
+      paddingLeft={3}
+      paddingRight={3}
+      onMouseUp={disarmPress}
+      onMouseDrag={disarmPress}
+    >
       <text attributes={TextAttributes.BOLD} fg={colors.base}>
         {c.titleLine()}
       </text>

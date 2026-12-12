@@ -584,13 +584,20 @@ function fallbackPalette(themeMode) {
 function isRgbaLike(value) {
   return value instanceof RGBA || typeof value === "object" && value !== null && typeof value.toInts === "function";
 }
+var HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 function asColor(value) {
-  if (typeof value === "string")
-    return value.trim();
+  if (typeof value === "string") {
+    const text = value.trim();
+    return HEX.test(text) ? text : "";
+  }
   if (!isRgbaLike(value))
     return "";
+  const intent = value.intent;
+  if (intent !== undefined && intent !== "rgb")
+    return "";
   try {
-    return rgbToHex(value);
+    const hex = rgbToHex(value);
+    return HEX.test(hex) ? hex : "";
   } catch {
     return "";
   }
@@ -683,10 +690,13 @@ function FolderPickerDialog(props) {
   const onRowMouseDown = (directory, event) => {
     pressedDirectory = event.button === MouseButton.LEFT ? directory : undefined;
   };
+  const disarmPress = () => {
+    pressedDirectory = undefined;
+  };
   const onRowMouseUp = (directory, event) => {
     const pressed = pressedDirectory;
     pressedDirectory = undefined;
-    if (event.button !== MouseButton.LEFT || pressed !== directory)
+    if (event.button !== MouseButton.LEFT || event.modifiers?.ctrl || pressed !== directory)
       return;
     c.activateAt(directory);
   };
@@ -718,6 +728,8 @@ function FolderPickerDialog(props) {
     _$setProp(_el$, "paddingBottom", 1);
     _$setProp(_el$, "paddingLeft", 3);
     _$setProp(_el$, "paddingRight", 3);
+    _$setProp(_el$, "onMouseUp", disarmPress);
+    _$setProp(_el$, "onMouseDrag", disarmPress);
     _$insert(_el$2, () => c.titleLine());
     _$insert(_el$, _$createComponent(Show, {
       get when() {

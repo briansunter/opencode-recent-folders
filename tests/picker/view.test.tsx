@@ -325,6 +325,26 @@ test("releasing a drag over a folder does not switch to it", async () => {
   }
 })
 
+test("a press released off the rows does not arm a later release on that row", async () => {
+  const picker = await startPicker()
+  try {
+    const frame = picker.frame()
+    const docs = rowPosition(frame, "/code/docs")
+    const titleY = frame.split("\n").findIndex(line => line.includes("Recent folders"))
+    // Press on the row, release on the title with no drag reported on a row.
+    await picker.setup.mockMouse.pressDown(docs.x, docs.y)
+    await picker.setup.mockMouse.release(4, titleY)
+    // A bare release on the row (no press there) must not switch.
+    await picker.setup.mockMouse.emitMouseEvent("up", docs.x, docs.y)
+    await settle(10)
+    assert.deepEqual(picker.switched, [])
+  } finally {
+    picker.driver.closeShow()
+    await picker.done
+    await picker.setup.dispose()
+  }
+})
+
 const paletteCases = [
   { mode: "dark", base: "#e6edf3", accent: "#58a6ff", check: "#3fb950" },
   { mode: "light", base: "#1f2328", accent: "#0969da", check: "#1a7f37" },
@@ -372,6 +392,8 @@ test("the host theme's tokens color the dialog", async () => {
     assert.ok(header?.fg.equals(RGBA.fromHex("#aabbcc")), "section headers use the theme's link accent")
     const marker = spans.find(span => span.text.trim() === "●")
     assert.ok(marker?.fg.equals(RGBA.fromHex("#019902")), "the current marker uses the success color")
+    const meta = spans.find(span => span.text.includes("Fix login bug"))
+    assert.ok(meta?.fg.equals(RGBA.fromHex("#405060")), "metadata uses text.muted")
   } finally {
     picker.driver.closeShow()
     await picker.done

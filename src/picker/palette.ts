@@ -28,12 +28,26 @@ function isRgbaLike(value: unknown): boolean {
   )
 }
 
-/** A hex color for a token, or "" when it is not a usable color. */
+const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i
+
+/**
+ * A hex color for a token, or "" when it is not a usable color. Only hex
+ * strings count (OpenTUI renders anything else as magenta), and RGBA tokens
+ * whose intent is not a fixed RGB value (a system theme's terminal-default
+ * or indexed colors) fall back: pinning their RGB snapshot would, for
+ * example, draw white text on a light terminal.
+ */
 function asColor(value: unknown): string {
-  if (typeof value === "string") return value.trim()
+  if (typeof value === "string") {
+    const text = value.trim()
+    return HEX.test(text) ? text : ""
+  }
   if (!isRgbaLike(value)) return ""
+  const intent = (value as { intent?: unknown }).intent
+  if (intent !== undefined && intent !== "rgb") return ""
   try {
-    return rgbToHex(value as RGBA)
+    const hex = rgbToHex(value as RGBA)
+    return HEX.test(hex) ? hex : ""
   } catch {
     return ""
   }

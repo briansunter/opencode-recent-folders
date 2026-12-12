@@ -76,3 +76,22 @@ test("the accent comes from markdown.link, not the on-button text color", () => 
     check: "#7fd88f",
   })
 })
+
+test("malformed color strings and out-of-range RGBA values fall back", () => {
+  assert.equal(folderPalette({ text: { base: "not-a-color" } }, "dark").base, DARK.base)
+  assert.equal(folderPalette({ text: { base: "#12345" } }, "dark").base, DARK.base)
+  assert.equal(folderPalette({ text: { base: "#ABCDEF" } }, "dark").base, "#ABCDEF")
+  const nan = { toInts: () => [Number.NaN, 0, 0, 255] }
+  assert.equal(folderPalette({ text: { muted: nan } }, "dark").muted, DARK.muted)
+})
+
+test("terminal-default and indexed colors fall back instead of becoming a fixed hex", () => {
+  // A system theme's RGBA.defaultForeground() has no fixed RGB value;
+  // converting it would pin white text even on a light terminal.
+  const defaultForeground = { intent: "default", toInts: () => [255, 255, 255, 255] }
+  const indexed = { intent: "indexed", toInts: () => [1, 2, 3, 255] }
+  const rgb = { intent: "rgb", toInts: () => [1, 2, 3, 255] }
+  assert.equal(folderPalette({ text: { base: defaultForeground } }, "light").base, LIGHT.base)
+  assert.equal(folderPalette({ text: { base: indexed } }, "dark").base, DARK.base)
+  assert.equal(folderPalette({ text: { base: rgb } }, "dark").base, "#010203")
+})
