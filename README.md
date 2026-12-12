@@ -27,7 +27,7 @@ opencode plugin add github:briansunter/opencode-recent-folders
 opencode reload
 ```
 
-Requires **OpenCode 2** (tested with 2.3.2; the package declares OpenTUI 0.8+ as its peer), not V1. Check with `opencode --version`. There is nothing to add to
+Requires **OpenCode 2.3 or later** (tested with 2.3.2), not V1: from 0.2.0 the package declares OpenTUI 0.8+ as its peer, which older 2.x releases do not ship. On an older OpenCode 2, install the last 0.1.x build (`github:briansunter/opencode-recent-folders#00e3d61`). Check with `opencode --version`. There is nothing to add to
 `cli.json` and no dependencies to install by hand: the package ships precompiled entrypoints (a
 no-op server plugin and the TUI plugin), and OpenCode provides the Solid/OpenTUI runtime. The
 install needs no build step.
@@ -140,8 +140,9 @@ dependency, and OpenCode 2.3.x's bundled npm fails that step. That is why the sc
 
 ### Releasing
 
-Bump `version` in package.json, run `bun run check`, commit (with the rebuilt `dist/`), push
-master, then tag and publish: `git tag vX.Y.Z && git push origin vX.Y.Z && gh release create vX.Y.Z --notes "…"`.
+Bump `version` in package.json, run `bun run bundle`, commit (with the rebuilt `dist/` and any
+`bun.lock` change), run `bun run check` (it compares `dist/` with the commit), push master, then tag and publish:
+`git tag vX.Y.Z && git push origin vX.Y.Z && gh release create vX.Y.Z --notes "…"`.
 GitHub installs track master, so the tag marks a release without changing the install path.
 
 ### How it works
