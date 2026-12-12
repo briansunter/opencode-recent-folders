@@ -13,9 +13,10 @@
   syncs the location with the server, exactly like the built-in open menu — ready for a new
   session in that directory.
 
-Uses only documented OpenCode **2.0** plugin APIs: a TUI keymap command, the custom-JSX
+Uses documented OpenCode **2.0** plugin APIs: a TUI keymap command, the custom-JSX
 `ui.dialog.show` surface, durable plugin storage, `client.session.list` cursor pagination,
-the TUI data caches, and `ui.router.navigate`. No V1 hooks, legacy SDK, filesystem IPC, or
+the TUI data caches, and `ui.router.navigate` (with the home route's `location` field, which the
+host accepts but does not document; see [How it works](#how-it-works)). No V1 hooks, legacy SDK, filesystem IPC, or
 extra credentials. Tested with OpenCode **2.0.30**.
 
 ## Install
@@ -68,7 +69,9 @@ space-separated terms must all match. Every key binding is a named command
 
 The picker asks the connected server for the newest sessions (cursor-paginated, capped at the
 1000 most recent — child/subagent sessions included, since they mark activity in their folder)
-and merges the project list for folders that were opened without a session. Each folder shows
+and merges the project list for folders that were opened without a session. When the cap cuts
+the scan short, the picker says so under its title; folders older than that only appear if they
+are favorites or known projects. Each folder shows
 its session count, the title of its most recent session, the project name, and when it was
 last active. Favorites persist in plugin storage, so they survive restarts and stay in sync
 across running TUIs.
@@ -109,9 +112,9 @@ while the dialog is open and never leak to the background or other dialogs.
 | --- | --- |
 | The command is missing | Run `opencode plugin list`, then `opencode reload`; reopen the TUI so the `./tui` entrypoint loads. |
 | "No recently opened folders were found…" | The server really has no sessions or projects yet. Open a folder or start a session first, then run `/folders` again. |
-| "Could not load recent folders from the server: …" | The discovery request failed or timed out (15s). Check the connection and run `/folders` again. |
-| "Could not switch folders: …" | The location sync failed. The message is the server's error; check the connection and retry. |
-| A favorite points at a deleted folder | Still listed (favorites persist); pressing Enter surfaces the server's error instead of switching. `ctrl+f` unpins it. |
+| "Could not load recent folders from the server: …" | The session list failed, or the server did not answer within 15s (the whole load, project refresh included, shares that deadline). Check the connection and run `/folders` again. |
+| "Could not switch folders: …" | The TUI rejected the navigation. Once navigation succeeds, OpenCode syncs the new location with the server on its own, so a sync failure shows as OpenCode's error, not this plugin's. |
+| A favorite points at a deleted folder | Still listed (favorites persist), because the plugin never checks the filesystem. `ctrl+f` unpins it. |
 
 ## Local development
 
@@ -145,8 +148,9 @@ src/
 │             commands.ts (modal keymap), view.tsx (Solid JSX), flow.ts
 │             (load → show → wait for switch or close → clear → switch → toast)
 ├── host/     everything that touches OpenCode's TUI APIs: the host port type,
-│             deferred dialog, durable favorites, 15s-bounded discovery with a
-│             project-cache fallback, navigation, one-flow-at-a-time gate, options
+│             deferred dialog, durable favorites, 15s-bounded load (discovery and
+│             project sync in parallel, cache fallback), navigation,
+│             one-flow-at-a-time gate, options
 └── ids.ts    stable plugin and command IDs (pinned by tests/ids.test.ts)
 index.ts      no-op server entry, the build input for dist/index.js
 tui.tsx       TUI entry, the build input for dist/tui.js; hands the real context

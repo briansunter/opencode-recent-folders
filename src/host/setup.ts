@@ -15,7 +15,7 @@ import { createFolderSwitcher } from "./switch-folder.ts"
 
 /**
  * The slice of the TUI plugin context this plugin uses. A real Context
- * satisfies it, so the compiler checks the entry wiring in src/tui.tsx, while
+ * satisfies it, so the compiler checks the entry wiring in tui.tsx, while
  * tests build the same shape from plain fakes.
  */
 export type RecentFoldersHost = Pick<Context, "options" | "location" | "themeMode"> & {

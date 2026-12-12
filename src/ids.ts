@@ -3,10 +3,10 @@
 // patterns, so they must never change silently. tests/ids.test.ts pins the
 // literal values.
 
-/** Server part id (`Plugin.define` in src/index.ts). */
+/** Server part id (`Plugin.define` in index.ts). */
 export const SERVER_PLUGIN_ID = "local.recent-folders"
 
-/** TUI part id (`Plugin.define` in src/tui.tsx). */
+/** TUI part id (`Plugin.define` in tui.tsx). */
 export const TUI_PLUGIN_ID = "local.recent-folders.tui"
 
 /** Palette/slash command that opens the picker. */
