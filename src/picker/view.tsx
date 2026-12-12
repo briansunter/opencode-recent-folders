@@ -75,8 +75,10 @@ export function FolderPickerDialog(props: {
     const header = entries[position - 1]?.kind === "header" ? children[position - 1] : undefined
     const top = (header ?? target).y - scroll.y
     const bottom = target.y + target.height - scroll.y
+    // The row itself wins over its header when both do not fit (a 3-line
+    // viewport in a very short terminal).
     if (bottom > scroll.height) scroll.scrollBy(bottom - scroll.height)
-    else if (top < 0) scroll.scrollBy(top)
+    else if (top < 0) scroll.scrollBy(Math.max(top, bottom - scroll.height))
   }
   function scheduleScroll() {
     if (scrollScheduled) return

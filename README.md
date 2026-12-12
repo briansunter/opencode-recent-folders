@@ -112,7 +112,7 @@ while the dialog is open and never leak to the background or other dialogs.
 | --- | --- |
 | The command is missing | Run `opencode plugin list`, then `opencode reload`; reopen the TUI so the `./tui` entrypoint loads. |
 | "No recently opened folders were found…" | The server really has no sessions or projects yet. Open a folder or start a session first, then run `/folders` again. |
-| "Could not load recent folders from the server: …" | The session list failed, or the server did not answer within 15s (the whole load, project refresh included, shares that deadline). Check the connection and run `/folders` again. |
+| "Could not load recent folders from the server: …" | The session list failed or did not finish within 15s. Check the connection and run `/folders` again. (A slow or failed project refresh does not cause this: the picker opens with the cached projects.) |
 | "Could not switch folders: …" | The TUI rejected the navigation. Once navigation succeeds, OpenCode syncs the new location with the server on its own, so a sync failure shows as OpenCode's error, not this plugin's. |
 | A favorite points at a deleted folder | Still listed (favorites persist), because the plugin never checks the filesystem. `ctrl+f` unpins it. |
 

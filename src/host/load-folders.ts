@@ -36,7 +36,7 @@ export async function loadFolders(
 ): Promise<LoadedFolders> {
   const deadline = new AbortController()
   const timer = setTimeout(() => {
-    deadline.abort(new Error(`The server did not answer within ${Math.round(timeoutMs / 1000)}s.`))
+    deadline.abort(new Error(`The server did not answer within ${timeoutMs / 1000}s.`))
   }, timeoutMs)
   try {
     // Never rejects: a failed or timed-out sync falls back to the cache.
@@ -53,5 +53,7 @@ export async function loadFolders(
     return { sessions: discovery.sessions, projects: [...projects], truncated: discovery.truncated }
   } finally {
     clearTimeout(timer)
+    // Releases a project sync still pending after a failed discovery.
+    deadline.abort(new Error("Folder load finished."))
   }
 }

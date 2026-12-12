@@ -128,3 +128,18 @@ test("a capped discovery reports truncation", async () => {
   assert.equal(result.truncated, true)
   assert.equal(result.sessions.length, 10)
 })
+
+test("a failed discovery does not wait for a hung project sync", async () => {
+  const started = Date.now()
+  const failing = loadFolders(
+    sources({
+      listSessions: (async () => {
+        throw new Error("server down")
+      }) as never,
+      projectSync: () => new Promise(() => {}),
+    }),
+    { timeoutMs: 60_000 },
+  )
+  await assert.rejects(failing, /server down/)
+  assert.ok(Date.now() - started < 2_000, "the failure is reported without waiting for the deadline")
+})

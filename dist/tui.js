@@ -481,7 +481,7 @@ function createFolderPickerController(options) {
       return `Recent folders \u2014 ${count} folder${count === 1 ? "" : "s"}${favoritesCount ? ` \xB7 ${favoritesCount} favorite${favoritesCount === 1 ? "" : "s"}` : ""}`;
     }
     const truncatedAt = options.truncatedAt;
-    const notice = () => typeof truncatedAt === "number" ? `Only the newest ${truncatedAt} sessions were scanned; older folders may be missing.` : "";
+    const notice = () => typeof truncatedAt === "number" && truncatedAt > 0 ? `Only the newest ${truncatedAt} ${truncatedAt === 1 ? "session was" : "sessions were"} scanned; older folders may be missing.` : "";
     return {
       query: () => query(),
       setQuery: (value) => setQuerySignal(String(value ?? "")),
@@ -620,7 +620,7 @@ function FolderPickerDialog(props) {
     if (bottom > scroll.height)
       scroll.scrollBy(bottom - scroll.height);
     else if (top < 0)
-      scroll.scrollBy(top);
+      scroll.scrollBy(Math.max(top, bottom - scroll.height));
   }
   function scheduleScroll() {
     if (scrollScheduled)
@@ -955,7 +955,7 @@ var FOLDER_DISCOVERY_TIMEOUT_MS = 15000;
 async function loadFolders(sources, { timeoutMs = FOLDER_DISCOVERY_TIMEOUT_MS } = {}) {
   const deadline = new AbortController;
   const timer = setTimeout(() => {
-    deadline.abort(new Error(`The server did not answer within ${Math.round(timeoutMs / 1000)}s.`));
+    deadline.abort(new Error(`The server did not answer within ${timeoutMs / 1000}s.`));
   }, timeoutMs);
   try {
     const projectSync = untilAborted(Promise.resolve().then(() => sources.projectSync()), deadline.signal).catch(() => {});
@@ -968,6 +968,7 @@ async function loadFolders(sources, { timeoutMs = FOLDER_DISCOVERY_TIMEOUT_MS } 
     return { sessions: discovery.sessions, projects: [...projects], truncated: discovery.truncated };
   } finally {
     clearTimeout(timer);
+    deadline.abort(new Error("Folder load finished."));
   }
 }
 

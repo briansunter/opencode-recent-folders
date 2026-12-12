@@ -175,8 +175,8 @@ export function createFolderPickerController(options: FolderPickerControllerOpti
 
     const truncatedAt = options.truncatedAt
     const notice = () =>
-      typeof truncatedAt === "number"
-        ? `Only the newest ${truncatedAt} sessions were scanned; older folders may be missing.`
+      typeof truncatedAt === "number" && truncatedAt > 0
+        ? `Only the newest ${truncatedAt} ${truncatedAt === 1 ? "session was" : "sessions were"} scanned; older folders may be missing.`
         : ""
 
     return {
